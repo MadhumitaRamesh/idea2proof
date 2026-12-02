@@ -19,6 +19,7 @@ import IdeaWizardPage from './pages/IdeaWizardPage';
 import ExplorePage from './pages/ExplorePage';
 import IdeaDetailPage from './pages/IdeaDetailPage';
 import RewardsPage from './pages/RewardsPage';
+import ResultsPage from './pages/ResultsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -115,6 +116,14 @@ export default function App() {
               <Route
                 path="/founder/ideas/new"
                 element={<RequireRole roles={['founder']}>{shell(<IdeaWizardPage />)}</RequireRole>}
+              />
+              <Route
+                path="/founder/ideas/:id/results"
+                element={
+                  <RequireRole roles={['founder', 'super_admin', 'moderator', 'verifier']}>
+                    {shell(<ResultsPage />)}
+                  </RequireRole>
+                }
               />
               <Route
                 path="/billing"
