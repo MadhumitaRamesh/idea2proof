@@ -1,7 +1,18 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { apiClient } from './api/client';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import { AppShell } from './components/AppShell';
+import { RequireAuth, RequireRole, RequireVerified } from './components/RouteGuards';
+import { Button } from './components/ui';
+import LoginPage from './pages/LoginPage';
+import SignupPage from './pages/SignupPage';
+import VerifyOtpPage from './pages/VerifyOtpPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import SettingsPage from './pages/SettingsPage';
+import FounderDashboardPage from './pages/FounderDashboardPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,13 +23,10 @@ const queryClient = new QueryClient({
   },
 });
 
-function HomeShell() {
-  const { data, isLoading } = useQuery({
+function LandingStub() {
+  const { data } = useQuery({
     queryKey: ['health'],
-    queryFn: async () => {
-      const res = await apiClient.get('/health');
-      return res.data;
-    },
+    queryFn: async () => (await apiClient.get('/health')).data,
   });
 
   return (
@@ -32,14 +40,21 @@ function HomeShell() {
           Pre-launch demand validation, pricing clarity, compliance guidance, and funding readiness
           for Indian product founders.
         </p>
-        <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2 text-xs text-soft-ink">
-          <span
-            className={`h-2 w-2 rounded-full ${data?.status === 'ok' ? 'bg-good' : 'bg-warning'}`}
-          />
-          {isLoading
-            ? 'Checking platform health...'
-            : `API ${data?.status || 'offline'} · DB ${data?.database || 'unknown'}`}
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link to="/signup">
+            <Button size="lg">Test my idea</Button>
+          </Link>
+          <Link to="/login">
+            <Button size="lg" variant="secondary">
+              Sign in
+            </Button>
+          </Link>
         </div>
+        {data && (
+          <p className="text-xs text-soft-ink">
+            Platform status: {data.status} · Database: {data.database}
+          </p>
+        )}
       </div>
     </main>
   );
@@ -57,23 +72,45 @@ export default function App() {
     localStorage.setItem('i2p_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
+  const shell = (node) => (
+    <AppShell dark={dark} onToggleDark={() => setDark((d) => !d)}>
+      {node}
+    </AppShell>
+  );
+
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <div className="min-h-screen bg-sand text-ink transition-colors duration-200">
-          <button
-            type="button"
-            onClick={() => setDark((d) => !d)}
-            aria-label="Toggle color theme"
-            className="fixed bottom-4 right-4 z-50 rounded-full border border-hairline bg-surface px-3 py-1.5 text-xs nav-caps text-ink shadow-soft hover:opacity-90"
-          >
-            {dark ? 'Light' : 'Dark'}
-          </button>
-          <Routes>
-            <Route path="*" element={<HomeShell />} />
-          </Routes>
-        </div>
-      </BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <Routes>
+              <Route path="/" element={<LandingStub />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route
+                path="/verify-otp"
+                element={
+                  <RequireAuth>
+                    <VerifyOtpPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/settings"
+                element={<RequireVerified>{shell(<SettingsPage />)}</RequireVerified>}
+              />
+              <Route
+                path="/founder"
+                element={
+                  <RequireRole roles={['founder']}>{shell(<FounderDashboardPage />)}</RequireRole>
+                }
+              />
+              <Route path="*" element={<LandingStub />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

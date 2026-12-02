@@ -1,9 +1,7 @@
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.router import api_router
@@ -17,9 +15,9 @@ from app.core.errors import (
     validation_exception_handler,
 )
 from app.core.middleware import SecurityHeadersMiddleware
+from app.core.rate_limit import limiter
 
 settings = get_settings()
-limiter = Limiter(key_func=get_remote_address, enabled=settings.rate_limit_enabled)
 
 
 def create_app() -> FastAPI:
