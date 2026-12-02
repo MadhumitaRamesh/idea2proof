@@ -13,6 +13,8 @@ import VerifyOtpPage from './pages/VerifyOtpPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import SettingsPage from './pages/SettingsPage';
 import FounderDashboardPage from './pages/FounderDashboardPage';
+import BillingPage from './pages/BillingPage';
+import NotificationsPage from './pages/NotificationsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -105,6 +107,14 @@ export default function App() {
                 element={
                   <RequireRole roles={['founder']}>{shell(<FounderDashboardPage />)}</RequireRole>
                 }
+              />
+              <Route
+                path="/billing"
+                element={<RequireRole roles={['founder']}>{shell(<BillingPage />)}</RequireRole>}
+              />
+              <Route
+                path="/notifications"
+                element={<RequireVerified>{shell(<NotificationsPage />)}</RequireVerified>}
               />
               <Route path="*" element={<LandingStub />} />
             </Routes>
