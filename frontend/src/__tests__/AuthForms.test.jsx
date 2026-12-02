@@ -14,6 +14,7 @@ vi.mock('../api/client', () => ({
     post: vi.fn().mockResolvedValue({ data: {} }),
   },
   getDeviceId: () => 'test-dev',
+  registerAuthFailureHandler: vi.fn(),
   extractErrorMessage: (e, fb) => fb,
 }));
 

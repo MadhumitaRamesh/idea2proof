@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Clock, ShieldCheck } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { resolvePostLoginPath, useAuth } from '../context/AuthContext';
 import { ThemeSwitcher } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { Button, Card, SandboxBadge } from '../components/ui';
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setSession } = useAuth();
   const { notify } = useToast();
 
@@ -64,7 +65,8 @@ export default function AdminLoginPage() {
       });
       setSession(res.data.access_token, res.data.user);
       notify(`Signed in as ${res.data.user.role.replace('_', ' ')}`, 'good');
-      navigate('/admin', { replace: true });
+      const target = resolvePostLoginPath(res.data.user, location.state?.from);
+      navigate(target, { replace: true });
     } catch (err) {
       const msg = extractErrorMessage(err, 'Invalid OTP code.');
       setErrorMsg(msg);

@@ -1,9 +1,9 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiClient, extractErrorMessage } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { resolvePostLoginPath, useAuth } from '../context/AuthContext';
 import { ThemeSwitcher } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { Button, Card, FieldError } from '../components/ui';
@@ -15,6 +15,7 @@ const schema = z.object({
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setSession } = useAuth();
   const { notify } = useToast();
 
@@ -29,18 +30,8 @@ export default function LoginPage() {
       const res = await apiClient.post('/auth/login', values);
       setSession(res.data.access_token, res.data.user);
       notify(`Welcome back, ${res.data.user.full_name}`, 'good');
-      const u = res.data.user;
-      if (!u.is_verified) {
-        navigate('/verify-otp');
-      } else if (u.role === 'founder') {
-        navigate('/founder');
-      } else if (u.role === 'partner') {
-        navigate('/partner');
-      } else if (['super_admin', 'verifier', 'moderator'].includes(u.role)) {
-        navigate('/admin');
-      } else {
-        navigate('/explore');
-      }
+      const target = resolvePostLoginPath(res.data.user, location.state?.from);
+      navigate(target, { replace: true });
     } catch (err) {
       notify(extractErrorMessage(err, 'Unable to sign in.'), 'bad');
     }
