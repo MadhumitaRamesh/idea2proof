@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowRight, Check, ChevronDown, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ShieldCheck } from 'lucide-react';
 import { apiClient } from '../api/client';
 import { Badge, Button, Card } from '../components/ui';
+import { ThemeSwitcher } from '../context/ThemeContext';
 
 const STEPS = [
   {
@@ -77,7 +78,7 @@ function AnimatedScoreDial({ score = 82 }) {
           cy="100"
           r={radius}
           fill="none"
-          stroke="#B07A5B"
+          stroke="var(--night-accent)"
           strokeWidth="12"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -88,14 +89,14 @@ function AnimatedScoreDial({ score = 82 }) {
         />
       </svg>
       <div className="absolute text-center">
-        <p className="font-serif text-6xl text-sand">{score}</p>
-        <p className="nav-caps text-sand/70 mt-1">Go Verdict</p>
+        <p className="font-serif text-6xl text-night-text">{score}</p>
+        <p className="nav-caps text-night-muted mt-1">Go Verdict</p>
       </div>
     </div>
   );
 }
 
-export default function LandingPage({ dark, onToggleDark }) {
+export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
 
   const statsQ = useQuery({
@@ -122,7 +123,7 @@ export default function LandingPage({ dark, onToggleDark }) {
           <Link to="/" className="font-serif text-2xl tracking-tight">
             Idea2<span className="italic text-clay">Proof</span>
           </Link>
-          <div className="hidden md:flex items-center gap-6 nav-caps text-soft-ink">
+          <div className="hidden lg:flex items-center gap-6 nav-caps text-soft-ink">
             <a href="#how" className="hover:text-ink">
               How it works
             </a>
@@ -140,14 +141,7 @@ export default function LandingPage({ dark, onToggleDark }) {
             </Link>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onToggleDark}
-              aria-label="Toggle color theme"
-              className="rounded-full border border-hairline bg-surface p-2 text-ink hover:opacity-80"
-            >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <ThemeSwitcher compact />
             <Link to="/login" className="hidden sm:inline-block">
               <Button size="sm" variant="ghost">
                 Sign in
@@ -165,14 +159,14 @@ export default function LandingPage({ dark, onToggleDark }) {
         {/* Soft atmospheric CSS shapes — no stock photos */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full blur-3xl opacity-50"
+          className="pointer-events-none absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full blur-3xl opacity-50 dark:opacity-15"
           style={{
             background: 'radial-gradient(circle, #DCD9F7 0%, transparent 70%)',
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-24 -right-24 w-[480px] h-[480px] rounded-full blur-3xl opacity-45"
+          className="pointer-events-none absolute top-24 -right-24 w-[480px] h-[480px] rounded-full blur-3xl opacity-45 dark:opacity-15"
           style={{
             background: 'radial-gradient(circle, #B07A5B 0%, #F1F1D9 55%, transparent 75%)',
           }}
@@ -252,14 +246,14 @@ export default function LandingPage({ dark, onToggleDark }) {
       </section>
 
       {/* 4. Dark Night Cinematic Section — Demand Score */}
-      <section id="score" className="bg-night text-sand px-4 py-24 grain-overlay">
+      <section id="score" className="bg-night text-night-text px-4 py-24 grain-overlay">
         <div className="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
-            <p className="nav-caps text-clay">Transparent Methodology</p>
-            <h2 className="font-serif text-4xl md:text-6xl uppercase tracking-tight">
-              THE DEMAND <span className="italic text-clay lowercase">score</span>
+            <p className="nav-caps text-night-accent">Transparent Methodology</p>
+            <h2 className="font-serif text-4xl md:text-6xl uppercase tracking-tight text-night-text">
+              THE DEMAND <span className="italic text-night-accent lowercase">score</span>
             </h2>
-            <p className="text-sand/80 text-base max-w-xl">
+            <p className="text-night-muted text-base max-w-xl">
               No black-box hype. Every idea gets a 0 to 100 score, a 90% bootstrap confidence range,
               and a plain-English Go, Tweak, or Stop verdict.
             </p>
@@ -274,23 +268,23 @@ export default function LandingPage({ dark, onToggleDark }) {
               ].map(([title, desc]) => (
                 <div
                   key={title}
-                  className="rounded-2xl border border-sand/15 bg-sand/5 p-3.5 space-y-1"
+                  className="rounded-2xl border border-night-border bg-night-text/5 p-3.5 space-y-1"
                 >
-                  <p className="font-medium text-sand">{title}</p>
-                  <p className="text-xs text-sand/70">{desc}</p>
+                  <p className="font-medium text-night-text">{title}</p>
+                  <p className="text-xs text-night-muted">{desc}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-card-lg border border-sand/15 bg-sand/5 p-10 text-center space-y-6">
+          <div className="rounded-card-lg border border-night-border bg-night-text/5 p-10 text-center space-y-6">
             <AnimatedScoreDial score={82} />
             <div className="space-y-2">
-              <p className="text-sm text-sand/90">
+              <p className="text-sm text-night-text">
                 Sample output · 90% range <strong>77 – 87</strong> · Confidence:{' '}
                 <strong>High</strong>
               </p>
-              <p className="text-xs text-sand/65">
+              <p className="text-xs text-night-muted">
                 Every score is recomputed automatically from live database responses with seeded
                 300-resample bootstrapping.
               </p>

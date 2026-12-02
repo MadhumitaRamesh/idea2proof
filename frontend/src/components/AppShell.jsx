@@ -7,13 +7,12 @@ import {
   LayoutDashboard,
   Lightbulb,
   LogOut,
-  Moon,
   Settings,
   ShieldCheck,
-  Sun,
   Handshake,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ThemeSwitcher } from '../context/ThemeContext';
 
 function getNavForRole(role) {
   if (role === 'founder') {
@@ -48,7 +47,7 @@ function getNavForRole(role) {
   return [{ to: '/explore', label: 'Explore', icon: Compass }];
 }
 
-export function AppShell({ children, dark, onToggleDark, unreadCount = 0 }) {
+export function AppShell({ children, unreadCount = 0 }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const navItems = getNavForRole(user?.role);
@@ -132,19 +131,12 @@ export function AppShell({ children, dark, onToggleDark, unreadCount = 0 }) {
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 min-w-[16px] rounded-full bg-clay text-white text-[10px] flex items-center justify-center px-1">
+                <span className="absolute -top-1 -right-1 h-4 min-w-[16px] rounded-full bg-accent text-accent-contrast text-[10px] flex items-center justify-center px-1">
                   {unreadCount}
                 </span>
               )}
             </Link>
-            <button
-              type="button"
-              onClick={onToggleDark}
-              aria-label="Toggle color theme"
-              className="rounded-full border border-hairline bg-surface p-2 text-ink hover:opacity-80"
-            >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <ThemeSwitcher compact />
           </div>
         </header>
 

@@ -13,9 +13,9 @@ export function Button({
   const variants = {
     primary: 'bg-ink text-sand hover:opacity-90',
     secondary: 'border border-hairline bg-surface text-ink hover:border-ink/40',
-    clay: 'bg-clay text-white hover:opacity-90',
+    clay: 'bg-accent text-accent-contrast hover:opacity-90',
     ghost: 'text-soft-ink hover:text-ink hover:bg-surface',
-    danger: 'bg-bad text-white hover:opacity-90',
+    danger: 'bg-danger text-accent-contrast hover:opacity-90',
   };
   const sizes = {
     sm: 'px-3.5 py-1.5 text-xs',
@@ -36,7 +36,7 @@ export function Button({
 export function Card({ children, className = '' }) {
   return (
     <div
-      className={`rounded-card border border-hairline bg-surface/80 backdrop-blur-sm p-6 shadow-soft ${className}`}
+      className={`rounded-card border border-hairline bg-surface/90 backdrop-blur-sm p-6 shadow-soft text-ink ${className}`}
     >
       {children}
     </div>
@@ -46,10 +46,10 @@ export function Card({ children, className = '' }) {
 export function Badge({ children, tone = 'neutral', className = '' }) {
   const tones = {
     neutral: 'border-hairline bg-sand text-soft-ink',
-    good: 'border-good/30 bg-good/10 text-good',
-    warning: 'border-warning/30 bg-warning/10 text-warning',
-    bad: 'border-bad/30 bg-bad/10 text-bad',
-    clay: 'border-clay/30 bg-clay/10 text-clay',
+    good: 'border-good/40 bg-good/15 text-good',
+    warning: 'border-warning/40 bg-warning/15 text-warning',
+    bad: 'border-bad/40 bg-bad/15 text-bad',
+    clay: 'border-clay/40 bg-clay/15 text-clay',
   };
   return (
     <span
@@ -83,13 +83,13 @@ export function DemoBadge() {
 export function SkeletonCard({ lines = 3 }) {
   return (
     <div
-      className="rounded-card border border-hairline bg-surface/60 p-6 animate-pulse space-y-3"
+      className="rounded-card border border-hairline bg-surface/70 p-6 animate-pulse space-y-3"
       aria-busy="true"
       aria-label="Loading content"
     >
-      <div className="h-5 w-1/3 rounded-full bg-hairline" />
+      <div className="h-5 w-1/3 rounded-full bg-surface-2" />
       {Array.from({ length: lines }).map((_, i) => (
-        <div key={i} className="h-3.5 w-full rounded-full bg-hairline/70" />
+        <div key={i} className="h-3.5 w-full rounded-full bg-surface-2" />
       ))}
     </div>
   );
@@ -147,7 +147,7 @@ export function PasswordStrengthMeter({ password = '' }) {
           <div
             key={idx}
             className={`h-1.5 flex-1 rounded-full transition-colors ${
-              idx < score ? colors[score] : 'bg-hairline'
+              idx < score ? colors[score] : 'bg-surface-2'
             }`}
           />
         ))}
@@ -168,14 +168,14 @@ export function GateJourneyTracker({ gates = [] }) {
           g.status === 'completed' ? CheckCircle2 : g.status === 'in_progress' ? Clock : Circle;
         const color =
           g.status === 'completed'
-            ? 'text-good border-good/30 bg-good/5'
+            ? 'text-good border-good/40 bg-good/10'
             : g.status === 'in_progress'
-              ? 'text-clay border-clay/40 bg-clay/5'
-              : 'text-soft-ink border-hairline bg-sand/60';
+              ? 'text-clay border-clay/40 bg-clay/10'
+              : 'text-soft-ink border-hairline bg-sand';
         return (
           <div key={g.key} className={`rounded-2xl border p-3.5 space-y-1.5 ${color}`}>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] nav-caps opacity-80">Gate {g.gate}</span>
+              <span className="text-[11px] nav-caps opacity-90">Gate {g.gate}</span>
               <Icon className="h-4 w-4" />
             </div>
             <p className="text-sm font-semibold text-ink">{g.title}</p>

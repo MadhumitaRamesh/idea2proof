@@ -16,6 +16,18 @@
       rel="stylesheet"
     />
     <title>Idea2Proof — Prove it before you build it</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('i2p_theme') || 'system';
+          var sysDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = pref === 'dark' || (pref === 'system' && sysDark);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-sand text-ink font-sans antialiased">
     <div id="root"></div>

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Clock, ShieldCheck } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { ThemeSwitcher } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { Button, Card, SandboxBadge } from '../components/ui';
 
@@ -96,6 +97,9 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen bg-sand text-ink flex items-center justify-center px-4 py-12 grain-overlay">
+      <div className="fixed top-4 right-4 z-30">
+        <ThemeSwitcher compact />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 py-1 text-xs nav-caps text-clay">
