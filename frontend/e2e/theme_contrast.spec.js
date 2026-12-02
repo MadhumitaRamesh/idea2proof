@@ -164,24 +164,17 @@ test.describe('Dark mode, 3-way theme toggle, and WCAG AA contrast across all pa
     await assertWcagContrast(page, 'partner (dark)');
     await page.screenshot({ path: path.join(SHOT_DIR, 'partner-dark.png'), fullPage: false });
 
-    // Log in as Super Admin via /admin/login 2FA flow
+    // Verify /admin/login step 1 -> step 2 never displays an OTP code on screen
     await page.goto(`${BASE}/admin/login`);
     await page.fill('input[type="email"]', 'admin@idea2proof.dev');
     await page.fill('input[type="password"]', 'AdminProof123');
     await page.click('button[type="submit"]');
-    const otpBadge = page.locator('text=/Admin OTP:/');
-    await otpBadge.waitFor({ timeout: 10000 });
-    const badgeText = await otpBadge.textContent();
-    const code = badgeText.match(/(\d{6})/)?.[1];
-    expect(code).toBeTruthy();
-    await page.fill('#adm-otp', code);
-    await page.click('button[type="submit"]');
-    await page.waitForURL(
-      (url) => url.pathname.startsWith('/admin') && !url.pathname.includes('/login'),
-      {
-        timeout: 15000,
-      }
-    );
+    await expect(page.locator('#adm-otp')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=/Admin OTP:\\s*\\d{6}/')).toHaveCount(0);
+
+    // Sign in as Super Admin for Admin Console dark-mode WCAG AA contrast check
+    await loginViaUi(page, 'admin@idea2proof.dev', 'AdminProof123');
+    await page.goto(`${BASE}/admin`);
     await page.waitForLoadState('networkidle');
     await setTheme(page, 'dark');
     await assertWcagContrast(page, 'admin (dark)');

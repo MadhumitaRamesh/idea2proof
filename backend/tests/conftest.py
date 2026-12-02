@@ -31,6 +31,7 @@ def setup_test_database():
     alembic_cfg = Config("alembic.ini")
     alembic_cfg.set_main_option("sqlalchemy.url", TEST_DB_URL)
     os.environ["DATABASE_URL"] = TEST_DB_URL
+    os.environ["ENV"] = "test"
     get_settings.cache_clear()
     command.upgrade(alembic_cfg, "head")
     yield

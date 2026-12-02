@@ -11,8 +11,10 @@ from app.db.models import (
     ComplianceProgress,
     ComplianceRule,
     Document,
+    DocumentReview,
     FinancialPlan,
     FounderProfile,
+    FraudFlag,
     FundCheck,
     Idea,
     IdeaEvent,
@@ -279,6 +281,12 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
             )
             db.query(Payment).filter(Payment.refunded_by_id.in_(demo_uids)).update(
                 {"refunded_by_id": None}, synchronize_session=False
+            )
+            db.query(DocumentReview).filter(DocumentReview.reviewer_id.in_(demo_uids)).delete(
+                synchronize_session=False
+            )
+            db.query(FraudFlag).filter(FraudFlag.resolved_by_id.in_(demo_uids)).update(
+                {"resolved_by_id": None}, synchronize_session=False
             )
             db.query(User).filter(User.id.in_(demo_uids)).delete(synchronize_session=False)
         db.commit()

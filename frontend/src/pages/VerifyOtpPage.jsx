@@ -168,10 +168,10 @@ export default function VerifyOtpPage() {
             </div>
             {!user.email_verified && (
               <>
-                {devHints?.email?.dev_otp && (
-                  <p className="text-xs text-warning bg-warning/10 border border-warning/30 rounded-xl px-3 py-1.5">
-                    {emailSandboxLabel || 'Test mode: email caught locally'} — Code:{' '}
-                    <strong>{devHints.email.dev_otp}</strong>
+                {devHints?.email?.sandbox && (
+                  <p className="text-xs text-soft-ink bg-surface border border-hairline rounded-xl px-3 py-2">
+                    Test mode active: configure SMTP in <code>.env</code> to receive OTP emails in
+                    your inbox, or check Mailpit / backend terminal logs.
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
@@ -230,10 +230,11 @@ export default function VerifyOtpPage() {
             </div>
             {!user.phone_verified && (
               <>
-                {devHints?.phone?.dev_otp && (
-                  <p className="text-xs text-warning bg-warning/10 border border-warning/30 rounded-xl px-3 py-1.5">
-                    {phoneSandboxLabel || 'Test mode: SMS logged to console'} — Code:{' '}
-                    <strong>{devHints.phone.dev_otp}</strong>
+                {devHints?.phone?.sandbox && (
+                  <p className="text-xs text-soft-ink bg-surface border border-hairline rounded-xl px-3 py-2">
+                    Test mode active: set <code>SMS_MODE=twilio_verify</code> or <code>msg91</code>{' '}
+                    in <code>.env</code> to receive real SMS on your phone, or check backend
+                    terminal logs.
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">

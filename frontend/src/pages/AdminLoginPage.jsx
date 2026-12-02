@@ -174,10 +174,10 @@ export default function AdminLoginPage() {
                 )}
               </div>
 
-              {otpMeta?.dev_otp && (
-                <p className="text-xs text-warning bg-warning/10 border border-warning/30 rounded-xl px-3 py-2">
-                  {otpMeta.sandbox_label || 'Test mode: email caught locally'} — Admin OTP:{' '}
-                  <strong>{otpMeta.dev_otp}</strong>
+              {otpMeta?.sandbox && (
+                <p className="text-xs text-soft-ink bg-surface border border-hairline rounded-xl px-3 py-2">
+                  Test mode active: configure SMTP in <code>.env</code> to receive admin OTP emails
+                  in your inbox, or check Mailpit / backend terminal logs.
                 </p>
               )}
 

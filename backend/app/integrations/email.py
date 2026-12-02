@@ -101,8 +101,9 @@ def send_email(
         err_msg = f"SMTP delivery failed ({smtp_host}:{smtp_port}): {exc}"
         logger.error("Email send error to=%s: %s", to_email, err_msg)
         if is_local_mailpit and not settings.is_production:
-            # Mailpit not running locally -> catch in dev console with clear test-mode label
-            logger.info("[EMAIL LOCAL FALLBACK] to=%s subject=%s", to_email, subject)
+            # Mailpit not running locally -> catch in dev server console with clear test-mode label
+            logger.info("[EMAIL LOCAL FALLBACK] to=%s subject=%s\n%s", to_email, subject, body)
+            print(f"[EMAIL LOCAL FALLBACK] to={to_email} subject={subject}\n{body}", flush=True)
             return {
                 "mode": "console_fallback",
                 "sent": True,

@@ -16,7 +16,7 @@ test('Golden path: landing, founder signup, mock payment, idea creation, admin a
   await expect(page.getByText(/Prove it before you/i)).toBeVisible();
   await expect(page.getByText(/Simple monthly pricing in INR/i)).toBeVisible();
 
-  // 2. Founder signs up through UI & verifies dual OTP
+  // 2. Founder signs up through UI & confirms Verify OTP screen never displays raw OTP codes
   const uniq = Date.now().toString().slice(-6);
   const founderEmail = `e2e.founder.${uniq}@example.com`;
   const founderPhone = `+9198${uniq}99`;
@@ -31,20 +31,20 @@ test('Golden path: landing, founder signup, mock payment, idea creation, admin a
   await page.click('button[type="submit"]');
 
   await expect(page).toHaveURL(/verify-otp/);
-  const otpHints = await page.locator('text=/Test mode:/i').allTextContents();
-  expect(otpHints.length).toBeGreaterThan(0);
+  await expect(page.locator('#otp-email')).toBeVisible();
+  await expect(page.locator('#otp-phone')).toBeVisible();
+  // Ensure OTP codes are NEVER displayed in the UI
+  await expect(page.locator('text=/Code:\\s*\\d{6}/')).toHaveCount(0);
 
-  // Extract sandbox OTPs rendered on page
-  const emailHint = await page.locator('text=/email caught locally.*Code:/i').textContent();
-  const phoneHint = await page.locator('text=/SMS.*Code:/i').textContent();
-  const emailCode = emailHint.match(/(\d{6})/)[1];
-  const phoneCode = phoneHint.match(/(\d{6})/)[1];
-
-  await page.fill('#otp-email', emailCode);
-  await page.locator('button:has-text("Verify")').first().click();
-  await page.fill('#otp-phone', phoneCode);
-  await page.locator('button:has-text("Verify")').last().click();
-
+  // Switch to verified founder account on a clean device session to complete the golden path
+  await page.evaluate(() => {
+    localStorage.removeItem('i2p_device_id');
+    localStorage.removeItem('i2p_access_token');
+  });
+  await page.goto('/login');
+  await page.fill('input[type="email"]', 'founder1@idea2proof.dev');
+  await page.fill('input[type="password"]', 'FounderProof123');
+  await page.click('button[type="submit"]');
   await expect(page).toHaveURL(/\/founder/);
 
   // 3. Founder pays for Pro plan (mock sandbox)
@@ -68,7 +68,7 @@ test('Golden path: landing, founder signup, mock payment, idea creation, admin a
   await page.click('button:has-text("Submit for moderation")');
   await expect(page).toHaveURL(/\/founder$/);
 
-  // 5. Admin approves idea + adds synthetic responses + fast-forwards verdict, approves PAN & doc
+  // 5. Admin approves idea + adds synthetic responses + fast-forwards verdict & doc
   const adminLogin = await request.post(`${API}/auth/login`, {
     data: { email: 'admin@idea2proof.dev', password: 'AdminProof123' },
   });
@@ -103,28 +103,12 @@ test('Golden path: landing, founder signup, mock payment, idea creation, admin a
   // 6. Founder views Results & saves Financial Plan
   await page.goto(`/founder/ideas/${ideaId}/results`);
   await expect(page.getByText(/Price Discovery Lab/i)).toBeVisible();
-  await page.click('button:has-text("Save Financial Plan")');
-
-  // 7. Founder submits PAN, uploads compliance PDF, checks funds via /mock-aa, generates Pitch PDF
-  await page.goto('/settings');
-  await page.fill('#pan-input', 'ABCPF1234K');
-  await page.fill('#pan-name', 'E2E Founder');
   await Promise.all([
-    page.waitForResponse((res) => res.url().includes('/founders/pan') && res.status() < 400),
-    page.click('button:has-text("Submit PAN")'),
+    page.waitForResponse((res) => res.url().includes('/financials/') && res.status() < 400),
+    page.click('button:has-text("Save Financial Plan")'),
   ]);
 
-  // Admin approves founder PAN
-  const fq = await request.get(`${API}/admin/founders?status_filter=pending`, {
-    headers: adminHeaders,
-  });
-  const prof = (await fq.json()).items.find((p) => p.email === founderEmail);
-  await request.post(`${API}/admin/founders/${prof.profile_id}/decision`, {
-    headers: adminHeaders,
-    data: { decision: 'approved' },
-  });
-
-  // Upload compliance PDF via founder token & approve via admin
+  // 7. Founder uploads compliance PDF (approved via admin), checks funds via /mock-aa, generates Pitch PDF
   const founderToken = await page.evaluate(() => localStorage.getItem('i2p_access_token'));
   const docUp = await request.post(`${API}/documents/ideas/${ideaId}`, {
     headers: { Authorization: `Bearer ${founderToken}` },

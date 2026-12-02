@@ -160,8 +160,9 @@ def issue_otp(
         "sandbox_label": delivery.get("sandbox_label"),
         "mode": delivery.get("mode", "console"),
     }
-    # Only expose dev_otp in non-production when running in sandbox/local mode (NEVER for real SMTP/Twilio/MSG91!)
-    if not settings.is_production and resp["sandbox"]:
+    # Never expose OTP codes in development or production responses.
+    # Only return dev_otp when running automated pytest suites (ENV=test) in sandbox mode.
+    if settings.env.lower() == "test" and resp["sandbox"]:
         resp["dev_otp"] = code
     return resp
 
