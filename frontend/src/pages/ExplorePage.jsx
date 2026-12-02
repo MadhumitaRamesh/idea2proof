@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Bookmark, Grid, Layers, Search, Share2, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -45,7 +45,9 @@ function IdeaVisual({ idea }) {
 export default function ExplorePage() {
   const { user } = useAuth();
   const { notify } = useToast();
+  const navigate = useNavigate();
   const qc = useQueryClient();
+  const touchStartX = useRef(null);
 
   const [viewMode, setViewMode] = useState('grid');
   const [swipeIdx, setSwipeIdx] = useState(0);
@@ -236,7 +238,23 @@ export default function ExplorePage() {
           }
         />
       ) : viewMode === 'swipe' && currentCard ? (
-        <div className="max-w-xl mx-auto space-y-4">
+        <div
+          className="max-w-xl mx-auto space-y-4 touch-pan-y"
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches?.[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartX.current === null) return;
+            const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+            const delta = endX - touchStartX.current;
+            touchStartX.current = null;
+            if (delta < -60) {
+              setSwipeIdx((i) => (i + 1) % items.length);
+            } else if (delta > 60) {
+              navigate(`/ideas/${currentCard.id}`);
+            }
+          }}
+        >
           <Card className="space-y-4">
             <IdeaVisual idea={currentCard} />
             <div className="flex flex-wrap items-center gap-2">
@@ -247,8 +265,8 @@ export default function ExplorePage() {
             <h2 className="font-serif text-3xl">{currentCard.title}</h2>
             <p className="text-sm text-soft-ink line-clamp-3">{currentCard.solution}</p>
             <p className="text-xs text-soft-ink">
-              {currentCard.stats.responses} votes · {currentCard.stats.pledges} pledges · Keyboard:
-              ← Pass · → Next · S Save
+              {currentCard.stats.responses} votes · {currentCard.stats.pledges} pledges · Swipe or
+              Keyboard: ← Pass · → Vote / Next · S Save
             </p>
             <div className="flex flex-wrap justify-between gap-2 pt-2">
               <Button

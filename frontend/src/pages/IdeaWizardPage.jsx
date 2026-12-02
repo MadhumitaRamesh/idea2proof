@@ -336,7 +336,7 @@ export default function IdeaWizardPage() {
                   onClick={() => toggleArrayVal('target_cities', city)}
                   className={`rounded-full border px-3 py-1 text-xs ${
                     form.target_cities.includes(city)
-                      ? 'bg-clay text-white border-clay'
+                      ? 'bg-accent text-accent-contrast border-accent'
                       : 'bg-sand text-ink border-hairline'
                   }`}
                 >

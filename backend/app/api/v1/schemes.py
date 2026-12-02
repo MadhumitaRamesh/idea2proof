@@ -146,8 +146,10 @@ def list_matching_schemes(
     offset = (max(1, page) - 1) * p_size
     page_items = matched[offset : offset + p_size]
 
+    available_states = sorted({s.state for s in schemes if s.state})
     return {
         "items": [_serialize_scheme(s, saved_ids) for s in page_items],
+        "available_states": available_states,
         "total": total,
         "page": page,
         "page_size": p_size,

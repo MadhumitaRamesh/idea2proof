@@ -1,9 +1,10 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiClient, extractErrorMessage } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { resolvePostLoginPath, useAuth } from '../context/AuthContext';
+import { ThemeSwitcher } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { Button, Card, FieldError } from '../components/ui';
 
@@ -14,6 +15,7 @@ const schema = z.object({
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setSession } = useAuth();
   const { notify } = useToast();
 
@@ -28,18 +30,8 @@ export default function LoginPage() {
       const res = await apiClient.post('/auth/login', values);
       setSession(res.data.access_token, res.data.user);
       notify(`Welcome back, ${res.data.user.full_name}`, 'good');
-      const u = res.data.user;
-      if (!u.is_verified) {
-        navigate('/verify-otp');
-      } else if (u.role === 'founder') {
-        navigate('/founder');
-      } else if (u.role === 'partner') {
-        navigate('/partner');
-      } else if (['super_admin', 'verifier', 'moderator'].includes(u.role)) {
-        navigate('/admin');
-      } else {
-        navigate('/explore');
-      }
+      const target = resolvePostLoginPath(res.data.user, location.state?.from);
+      navigate(target, { replace: true });
     } catch (err) {
       notify(extractErrorMessage(err, 'Unable to sign in.'), 'bad');
     }
@@ -47,6 +39,9 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-sand flex items-center justify-center px-4 py-12 grain-overlay">
+      <div className="fixed top-4 right-4 z-30">
+        <ThemeSwitcher compact />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <Link to="/" className="font-serif text-3xl">
@@ -110,6 +105,12 @@ export default function LoginPage() {
           New to Idea2Proof?{' '}
           <Link to="/signup" className="text-clay font-medium hover:underline">
             Create an account
+          </Link>
+        </p>
+        <p className="text-center text-xs text-soft-ink">
+          Administrator?{' '}
+          <Link to="/admin/login" className="text-clay hover:underline">
+            Sign in at /admin/login
           </Link>
         </p>
       </div>

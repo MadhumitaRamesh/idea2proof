@@ -39,6 +39,7 @@ vi.mock('../api/client', () => ({
     }),
   },
   getDeviceId: () => 'test-device',
+  registerAuthFailureHandler: vi.fn(),
   extractErrorMessage: (e, fallback) => fallback,
 }));
 

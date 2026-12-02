@@ -197,35 +197,57 @@ export default function ResultsPage() {
 
       {/* Top Verdict + Score Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="bg-night text-sand border-night space-y-4">
+        <div className="rounded-card border border-night-border bg-night text-night-text p-6 shadow-soft space-y-4">
           <div className="flex items-center justify-between">
-            <span className="nav-caps text-sand/70">Demand Score</span>
-            <Badge tone={verdictTone}>{snap.verdict}</Badge>
+            <span className="nav-caps text-night-muted">Demand Score</span>
+            <Badge tone={verdictTone} className="!bg-surface">
+              {snap.verdict}
+            </Badge>
           </div>
           <div className="flex items-baseline gap-3">
-            <span className="font-serif text-7xl text-sand">{Math.round(snap.demand_score)}</span>
-            <span className="text-sm text-sand/70">/ 100</span>
+            <span className="font-serif text-7xl text-night-text">
+              {Math.round(snap.demand_score)}
+            </span>
+            <span className="text-sm text-night-muted">/ 100</span>
           </div>
-          <p className="text-xs text-sand/80">
-            90% confidence range: <strong>{snap.score_low}</strong> to{' '}
-            <strong>{snap.score_high}</strong> · Confidence: <strong>{snap.confidence}</strong>{' '}
-            (n_eff = {snap.n_eff}, total = {snap.n_total})
+          <p className="text-xs text-night-muted">
+            90% confidence range: <strong className="text-night-text">{snap.score_low}</strong> to{' '}
+            <strong className="text-night-text">{snap.score_high}</strong> · Confidence:{' '}
+            <strong className="text-night-text">{snap.confidence}</strong> (n_eff = {snap.n_eff},
+            total = {snap.n_total})
           </p>
           {snap.sentiment_note && (
-            <p className="text-xs text-warning">Note: {snap.sentiment_note}</p>
+            <p className="text-xs text-night-accent">Note: {snap.sentiment_note}</p>
           )}
-        </Card>
+        </div>
 
         <Card className="lg:col-span-2 space-y-4">
           <h2 className="font-serif text-2xl">Five-part score breakdown</h2>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={componentChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.18)" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="value" fill="#B07A5B" radius={[8, 8, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                  stroke="var(--border)"
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                  stroke="var(--border)"
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                    borderRadius: '12px',
+                  }}
+                  itemStyle={{ color: 'var(--text)' }}
+                  labelStyle={{ color: 'var(--text-muted)' }}
+                />
+                <Bar dataKey="value" fill="var(--accent)" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -332,30 +354,51 @@ export default function ResultsPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={priceLab.curves}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.18)" />
-                <XAxis dataKey="price" tickFormatter={(v) => `₹${v}`} tick={{ fontSize: 11 }} />
-                <YAxis unit="%" domain={[0, 100]} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(val) => `${val}%`} labelFormatter={(l) => `₹${l}`} />
-                <Legend />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis
+                  dataKey="price"
+                  tickFormatter={(v) => `₹${v}`}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                  stroke="var(--border)"
+                />
+                <YAxis
+                  unit="%"
+                  domain={[0, 100]}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                  stroke="var(--border)"
+                />
+                <Tooltip
+                  formatter={(val) => `${val}%`}
+                  labelFormatter={(l) => `₹${l}`}
+                  contentStyle={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                    borderRadius: '12px',
+                  }}
+                  itemStyle={{ color: 'var(--text)' }}
+                  labelStyle={{ color: 'var(--text-muted)' }}
+                />
+                <Legend wrapperStyle={{ color: 'var(--text-muted)', fontSize: 12 }} />
                 <Line
                   type="monotone"
                   dataKey="too_cheap"
                   name="Too Cheap"
-                  stroke="#9A948D"
+                  stroke="var(--text-muted)"
                   dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="bargain"
                   name="Bargain"
-                  stroke="#3F7D5B"
+                  stroke="var(--success)"
                   dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="getting_expensive"
                   name="Getting Expensive"
-                  stroke="#B07A5B"
+                  stroke="var(--accent)"
                   strokeWidth={2.5}
                   dot={false}
                 />
@@ -363,7 +406,7 @@ export default function ResultsPage() {
                   type="monotone"
                   dataKey="too_expensive"
                   name="Too Expensive"
-                  stroke="#A94B44"
+                  stroke="var(--danger)"
                   dot={false}
                 />
               </LineChart>
@@ -569,11 +612,32 @@ export default function ResultsPage() {
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={simResult.histogram}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(128,128,128,0.18)" />
-                  <XAxis dataKey="bin_label" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="runs" name="Simulation Runs" fill="#8C857D" radius={[6, 6, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis
+                    dataKey="bin_label"
+                    tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
+                    stroke="var(--border)"
+                  />
+                  <YAxis
+                    tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                    stroke="var(--border)"
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                      borderRadius: '12px',
+                    }}
+                    itemStyle={{ color: 'var(--text)' }}
+                    labelStyle={{ color: 'var(--text-muted)' }}
+                  />
+                  <Bar
+                    dataKey="runs"
+                    name="Simulation Runs"
+                    fill="var(--accent)"
+                    radius={[6, 6, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

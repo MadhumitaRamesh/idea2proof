@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { ThemeSwitcher } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { Button, Card, FieldError, PasswordStrengthMeter } from '../components/ui';
 
@@ -67,6 +68,9 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen bg-sand flex items-center justify-center px-4 py-12 grain-overlay">
+      <div className="fixed top-4 right-4 z-30">
+        <ThemeSwitcher compact />
+      </div>
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center space-y-2">
           <Link to="/" className="font-serif text-3xl">

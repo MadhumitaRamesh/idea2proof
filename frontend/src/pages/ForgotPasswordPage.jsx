@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { useToast } from '../context/ToastContext';
+import { ThemeSwitcher } from '../context/ThemeContext';
 import { Button, Card, PasswordStrengthMeter, SandboxBadge } from '../components/ui';
 
 export default function ForgotPasswordPage() {
@@ -11,7 +12,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [devOtp, setDevOtp] = useState('');
+  const [sandboxMode, setSandboxMode] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const requestReset = async (e) => {
@@ -19,7 +20,7 @@ export default function ForgotPasswordPage() {
     setBusy(true);
     try {
       const res = await apiClient.post('/auth/forgot-password', { email });
-      if (res.data.dev_otp) setDevOtp(res.data.dev_otp);
+      setSandboxMode(Boolean(res.data?.sandbox));
       notify('Reset OTP sent if an account exists.', 'info');
       setStep(2);
     } catch (err) {
@@ -49,6 +50,9 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen bg-sand flex items-center justify-center px-4 py-12">
+      <div className="fixed top-4 right-4 z-30">
+        <ThemeSwitcher compact />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <h1 className="font-serif text-4xl">Reset password</h1>
@@ -77,10 +81,11 @@ export default function ForgotPasswordPage() {
             </form>
           ) : (
             <form onSubmit={confirmReset} className="space-y-4">
-              {devOtp && (
-                <div className="flex items-center justify-between rounded-xl bg-warning/10 px-3 py-2 text-xs">
+              {sandboxMode && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-surface px-3 py-2 text-xs text-soft-ink">
                   <span>
-                    Sandbox OTP: <strong>{devOtp}</strong>
+                    Test mode: check Mailpit or backend terminal logs (or configure SMTP in{' '}
+                    <code>.env</code>).
                   </span>
                   <SandboxBadge />
                 </div>
