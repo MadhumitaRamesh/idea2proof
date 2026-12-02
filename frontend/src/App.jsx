@@ -15,6 +15,7 @@ import SettingsPage from './pages/SettingsPage';
 import FounderDashboardPage from './pages/FounderDashboardPage';
 import BillingPage from './pages/BillingPage';
 import NotificationsPage from './pages/NotificationsPage';
+import IdeaWizardPage from './pages/IdeaWizardPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -107,6 +108,10 @@ export default function App() {
                 element={
                   <RequireRole roles={['founder']}>{shell(<FounderDashboardPage />)}</RequireRole>
                 }
+              />
+              <Route
+                path="/founder/ideas/new"
+                element={<RequireRole roles={['founder']}>{shell(<IdeaWizardPage />)}</RequireRole>}
               />
               <Route
                 path="/billing"
