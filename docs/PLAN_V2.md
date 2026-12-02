@@ -69,9 +69,9 @@
 - [x] Responsive navbar spacing (`lg:flex`), mobile touch swipe gestures on Explore Swipe Deck, and Playwright verification of zero overflow/console/network errors across 375, 768, 1024, and 1440px widths plus flagship Gate 5 click-through (`e2e/responsive_and_flagship.spec.js`).
 - [x] Verified clear Sandbox / Test mode / Demo data badges across all fallback features.
 
-### R8 — Quality Gate and Push to GitHub
-- [ ] Run `ruff`, `eslint`, `prettier`, `pytest`, `vitest`, all Playwright E2E specs, and `vite build`.
-- [ ] Embed light & dark mode screenshots from `docs/screenshots/` in `README.md`.
-- [ ] Scan tree and git history to confirm zero secrets and `.env` ignored.
-- [ ] Update `README.md` and `docs/FINAL_REPORT.md`.
-- [ ] Push branch `release/v1` to `origin`, open/describe PR into `main`, and report commit hash + R1–R8 pass/fail summary.
+### R8 — Quality Gate and Push to GitHub ✅
+- [x] Run `ruff`, `eslint`, `prettier`, `pytest`, `vitest`, all Playwright E2E specs, and `vite build`.
+- [x] Embed light & dark mode screenshots from `docs/screenshots/` in `README.md`.
+- [x] Scan tree and git history to confirm zero secrets and `.env` ignored.
+- [x] Update `README.md` and `docs/FINAL_REPORT.md`.
+- [x] Push branch `release/v1` to `origin`, open/describe PR into `main`, and report commit hash + R1–R8 pass/fail summary.

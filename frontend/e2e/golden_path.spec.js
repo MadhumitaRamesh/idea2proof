@@ -31,12 +31,12 @@ test('Golden path: landing, founder signup, mock payment, idea creation, admin a
   await page.click('button[type="submit"]');
 
   await expect(page).toHaveURL(/verify-otp/);
-  const otpHints = await page.locator('text=Sandbox').allTextContents();
+  const otpHints = await page.locator('text=/Test mode:/i').allTextContents();
   expect(otpHints.length).toBeGreaterThan(0);
 
   // Extract sandbox OTPs rendered on page
-  const emailHint = await page.locator('text=/Sandbox email OTP:/').textContent();
-  const phoneHint = await page.locator('text=/Sandbox SMS OTP:/').textContent();
+  const emailHint = await page.locator('text=/email caught locally.*Code:/i').textContent();
+  const phoneHint = await page.locator('text=/SMS.*Code:/i').textContent();
   const emailCode = emailHint.match(/(\d{6})/)[1];
   const phoneCode = phoneHint.match(/(\d{6})/)[1];
 
@@ -109,7 +109,10 @@ test('Golden path: landing, founder signup, mock payment, idea creation, admin a
   await page.goto('/settings');
   await page.fill('#pan-input', 'ABCPF1234K');
   await page.fill('#pan-name', 'E2E Founder');
-  await page.click('button:has-text("Submit PAN")');
+  await Promise.all([
+    page.waitForResponse((res) => res.url().includes('/founders/pan') && res.status() < 400),
+    page.click('button:has-text("Submit PAN")'),
+  ]);
 
   // Admin approves founder PAN
   const fq = await request.get(`${API}/admin/founders?status_filter=pending`, {
