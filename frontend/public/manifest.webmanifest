@@ -1,0 +1,17 @@
+{
+  "name": "Idea2Proof",
+  "short_name": "Idea2Proof",
+  "description": "Pre-launch demand validation and startup funding guidance for Indian founders.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F2EC",
+  "theme_color": "#1B1A17",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

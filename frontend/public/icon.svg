@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="44" fill="#1B1A17"/>
+  <circle cx="136" cy="56" r="24" fill="#B07A5B" opacity="0.85"/>
+  <text x="44" y="128" font-family="Georgia, serif" font-style="italic" font-size="88" fill="#F6F2EC">i2p</text>
+</svg>
