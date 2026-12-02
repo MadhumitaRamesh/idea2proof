@@ -25,54 +25,53 @@
 
 ## Milestones R1 to R8
 
-### R1 — Real Email and Phone OTP
-- Upgrade `app/core/config.py` to support `SMTP_USER` (alias `SMTP_USERNAME`), `SMTP_STARTTLS` (alias `SMTP_USE_TLS`), `SMTP_FROM` (alias `EMAIL_FROM`), `SMS_MODE` (`console` | `twilio_verify` | `msg91`), `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`.
-- Upgrade `app/integrations/email.py`: multipart plain + clean editorial HTML email with OTP, 5-minute expiry, and "If you did not request this, ignore this email." Mailpit/local fallback only when SMTP host/credentials are unconfigured, returning `sandbox: True` + `"Test mode: email caught locally"`.
-- Upgrade `app/integrations/sms.py`: normalize & validate Indian numbers to E.164 (`+91XXXXXXXXXX`); implement `console`, `twilio_verify` (send + server-side `/VerificationCheck`), and `msg91` (send via MSG91 OTP API, verified against our hashed `otp_codes` table). Clear error messages for invalid numbers, provider failures, and Twilio trial unverified numbers. Never log OTPs/tokens when `SMS_MODE != console`.
-- Startup config check in `app/main.py` lifespan logging clear warnings when real SMTP/SMS modes are selected with missing credentials.
-- CLI test scripts (`python -m app.cli test-email`, `python -m app.cli test-sms`) wired to `make test-email TO=...` and `make test-sms TO=...`.
-- Upgrade `VerifyOtpPage.jsx`: live 5-min expiry countdown, 30s resend cooldown button, masked email/phone display, explicit `"Test mode: email caught locally"` / sandbox badges.
-- Update `.env.example`, `docs/INTEGRATIONS.md` (Gmail App Password, Brevo SMTP, Twilio Verify + trial limit, MSG91 + DLT requirement, troubleshooting), and add HTTP-mocked integration tests (`tests/test_otp_providers.py`).
+### R1 — Real Email and Phone OTP ✅
+- [x] Upgrade `app/core/config.py` to support `SMTP_USER` (alias `SMTP_USERNAME`), `SMTP_STARTTLS` (alias `SMTP_USE_TLS`), `SMTP_FROM` (alias `EMAIL_FROM`), `SMS_MODE` (`console` | `twilio_verify` | `msg91`), `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`.
+- [x] Upgrade `app/integrations/email.py`: multipart plain + clean editorial HTML email with OTP, 5-minute expiry, and "If you did not request this, ignore this email." Mailpit/local fallback only when SMTP host/credentials are unconfigured, returning `sandbox: True` + `"Test mode: email caught locally"`.
+- [x] Upgrade `app/integrations/sms.py`: normalize & validate Indian numbers to E.164 (`+91XXXXXXXXXX`); implement `console`, `twilio_verify` (send + server-side `/VerificationCheck`), and `msg91` (send via MSG91 OTP API, verified against our hashed `otp_codes` table). Clear error messages for invalid numbers, provider failures, and Twilio trial unverified numbers. Never log OTPs/tokens when `SMS_MODE != console`.
+- [x] Startup config check in `app/main.py` lifespan logging clear warnings when real SMTP/SMS modes are selected with missing credentials.
+- [x] CLI test scripts (`python -m app.cli test-email`, `python -m app.cli test-sms`) wired to `make test-email TO=...` and `make test-sms TO=...`.
+- [x] Upgrade `VerifyOtpPage.jsx`: live 5-min expiry countdown, 30s resend cooldown button, masked email/phone display, explicit `"Test mode: email caught locally"` / sandbox badges.
+- [x] Update `.env.example`, `docs/INTEGRATIONS.md` (Gmail App Password, Brevo SMTP, Twilio Verify + trial limit, MSG91 + DLT requirement, troubleshooting), and add HTTP-mocked integration tests (`tests/test_otp_providers.py`).
 
-### R2 — Admin Login and Access
-- Separate admin sign-in page at `/admin/login` with matching design system: Step 1 email + password (`/api/v1/auth/admin/login`), Step 2 mandatory email OTP verification (`/api/v1/auth/admin/verify-otp`). Admin accounts skip PAN and plan checks.
-- CLI command `make create-admin EMAIL=... NAME=... ROLE=super_admin|verifier|moderator` prompting securely with `getpass` (never in shell history).
-- First-run bootstrap admin from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` (only when no admin exists; blocked in production unless `ALLOW_BOOTSTRAP_ADMIN_IN_PROD=true`).
-- Strict role isolation for Verifier, Moderator, Super Admin (API + UI menus) + friendly "Not allowed" page for logged-in non-admins opening `/admin/*`.
-- Add comprehensive RBAC & admin 2FA tests.
+### R2 — Admin Login and Access ✅
+- [x] Separate admin sign-in page at `/admin/login` with matching design system: Step 1 email + password (`/api/v1/auth/admin/login`), Step 2 mandatory email OTP verification (`/api/v1/auth/admin/verify-otp`). Admin accounts skip PAN and plan checks.
+- [x] CLI command `make create-admin EMAIL=... NAME=... ROLE=super_admin|verifier|moderator` prompting securely with `getpass` (never in shell history).
+- [x] First-run bootstrap admin from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` (only when no admin exists; blocked in production unless `ALLOW_BOOTSTRAP_ADMIN_IN_PROD=true`).
+- [x] Strict role isolation for Verifier, Moderator, Super Admin (API + UI menus) + friendly "Not allowed" page for logged-in non-admins opening `/admin/*`.
+- [x] Add comprehensive RBAC & admin 2FA tests (`tests/test_admin_auth_rbac.py`).
 
-### R3 — Demo Founder with Flagship Food & Beverage Idea at Gate 5 (Funds)
-- Flagship founder (`founder1@idea2proof.dev` / `FounderProof123`) owns a realistic Food & Beverage idea (*Nilgiri Single-Estate Spiced Cold Brew Concentrate*) with 145+ verified voter responses, realistic comments, price answers, pledges exceeding the goal, Demand Score > 75 with High confidence and Go verdict, full Van Westendorp Price Lab, saved 5,000-run Risk Simulation, and completed Financial Plan.
-- Idea state is `funds_check` (Gate 5): Gates 1–4 complete (PAN verified, idea approved, Go verdict, financial plan complete), compliance checklist partially ticked, with 3 documents in distinct states: 1 `approved`, 1 `pending`, and 1 `reupload_requested` with a verifier reason.
-- Keep 5 other ideas across stages (draft, live low, live strong, closed Tweak, closed Stop, plus another partner-ready idea or keep partner deal flow populated). All marked `is_demo=True` with UI badge.
-- Add `make reset-demo` (`python -m app.seed --reset-demo`) to wipe and reseed demo rows only without touching non-demo data.
+### R3 — Demo Founder with Flagship Food & Beverage Idea at Gate 5 (Funds) ✅
+- [x] Flagship founder (`founder1@idea2proof.dev` / `FounderProof123`) owns a realistic Food & Beverage idea (*Nilgiri Single-Estate Spiced Cold Brew Concentrate*) with 148 verified voter responses, realistic comments, price answers, pledges exceeding the goal, Demand Score > 75 with High confidence and Go verdict, full Van Westendorp Price Lab, saved 5,000-run Risk Simulation, and completed Financial Plan.
+- [x] Idea state is `funds_check` (Gate 5): Gates 1–4 complete (PAN verified, idea approved, Go verdict, financial plan complete), compliance checklist partially ticked, with 3 documents in distinct states: 1 `approved`, 1 `pending`, and 1 `reupload_requested` with a verifier reason.
+- [x] Keep 6 other ideas across stages (draft, live low, live strong, funding/partner-ready, closed Tweak, closed Stop). All marked `is_demo=True` with UI badge.
+- [x] Add `make reset-demo` (`python -m app.seed --reset-demo`) to wipe and reseed demo rows only without touching non-demo data.
 
-### R4 — Dark Mode Fix Across Every Page
-- Full semantic CSS token system (`--bg`, `--surface`, `--surface-2`, `--text`, `--text-muted`, `--border`, `--accent`, `--accent-contrast`, `--success`, `--warning`, `--danger`) in light & dark mode; remove every hardcoded colour across all components, forms, placeholders, dropdowns, tables, modals, toasts, Recharts charts, badges, skeletons, landing, auth, app shell, admin console, and 404/error pages.
-- 3-option theme selector (`Light` / `Dark` / `System`) persisted in `localStorage` and applied via an inline `<script>` in `index.html` before first paint (zero FOUC).
-- Install `@axe-core/playwright`, add Playwright contrast audit visiting all routes in light & dark mode with zero WCAG AA contrast violations, and visually inspect dark mode screenshots.
+### R4 — Dark Mode Fix Across Every Page ✅
+- [x] Full semantic RGB CSS token system (`--bg`, `--surface`, `--surface-2`, `--text`, `--text-muted`, `--border`, `--accent`, `--accent-contrast`, `--success`, `--warning`, `--danger`, `--night-*`) in light & dark mode; removed every hardcoded colour across all components, forms, placeholders, dropdowns, tables, modals, toasts, Recharts charts, badges, skeletons, landing, auth, app shell, admin console, and 404/error pages.
+- [x] 3-option theme selector (`Light` / `Dark` / `System`) persisted in `localStorage` and applied via an inline `<script>` in `index.html` before first paint (zero FOUC).
+- [x] Installed `@axe-core/playwright`, added Playwright contrast audit (`e2e/theme_contrast.spec.js`) visiting all routes in light & dark mode with zero WCAG AA contrast violations, and visually inspected dark mode screenshots.
 
-### R5 — Authentication and Sessions Everywhere
-- Single-flight Axios 401 refresh interceptor (queued retries with one shared refresh promise, clean logout on failure).
-- Logout revokes refresh token server-side, clears cookies, clears `queryClient.clear()`, clears local auth state, broadcasts logout across tabs via `BroadcastChannel` + `storage` event, and redirects to `/login` (or `/admin/login` for admins).
-- Protected routes preserve intended destination (`state.from`) and redirect back after login; default role redirects (founder -> `/founder`, voter -> `/explore`, partner -> `/partner`, admin -> `/admin`).
-- Clean desktop & mobile avatar/account menu with Sign Out (and Sign In / Sign Up when unauthenticated — never showing Sign Out when logged out!).
-- Add unit & integration tests for login, logout, expiry, single-flight refresh, cross-tab logout, and role redirects.
+### R5 — Authentication and Sessions Everywhere ✅
+- [x] Single-flight Axios 401 refresh interceptor (queued retries with one shared refresh promise, clean logout on failure).
+- [x] Logout revokes refresh token server-side, clears cookies, clears `queryClient.clear()`, clears local auth state, broadcasts logout across tabs via `BroadcastChannel` + `storage` event, and redirects to `/login` (or `/admin/login` for admins).
+- [x] Protected routes preserve intended destination (`state.from`) and redirect back after login; default role redirects (founder -> `/founder`, voter -> `/explore`, partner -> `/partner`, admin -> `/admin`).
+- [x] Clean desktop & mobile avatar/account menu with Sign Out (and Sign In / Sign Up when unauthenticated — never showing Sign Out when logged out).
+- [x] Added unit (`src/__tests__/AuthSession.test.jsx`) & Playwright E2E (`e2e/auth_sessions.spec.js`) tests.
 
-### R6 — Everything from the Database
-- Audit every frontend & backend file for hardcoded lists, fake numbers, `setTimeout` fakes, or `localStorage` data storage; replace static partner category dropdowns & landing/dashboard data with real API calls.
-- Write `docs/DATA_AUDIT.md` mapping every screen to its PostgreSQL table(s) and API endpoint(s).
-- Add persistence integration tests proving data round-trips through PostgreSQL across requests/sessions for every feature.
-- Verify clean migration from scratch (`alembic downgrade base && alembic upgrade head`).
+### R6 — Everything from the Database ✅
+- [x] Audited every frontend & backend file for hardcoded lists, fake numbers, `setTimeout` fakes, or `localStorage` data storage; replaced static partner category dropdown & scheme state filter with database-backed API responses.
+- [x] Wrote `docs/DATA_AUDIT.md` mapping every screen to its PostgreSQL table(s) and API endpoint(s).
+- [x] Added full round-trip persistence integration test (`tests/test_persistence_audit.py`) and verified clean Alembic migration from scratch (`downgrade base && upgrade head`).
 
-### R7 — Finish Every Leftover Part
-- Complete dedicated `NotFoundPage` (404) & React `ErrorBoundary`.
-- Fix navbar spacing at 768–1024px, mobile touch swipe gestures on Explore Swipe Deck, and verify zero console/network errors across 375, 768, 1024, and 1440px widths.
-- Verify every sandbox feature shows a clear Sandbox / Test mode label.
+### R7 — Finish Every Leftover Part ✅
+- [x] Dedicated `NotFoundPage` (404) & React `ErrorBoundary`.
+- [x] Responsive navbar spacing (`lg:flex`), mobile touch swipe gestures on Explore Swipe Deck, and Playwright verification of zero overflow/console/network errors across 375, 768, 1024, and 1440px widths plus flagship Gate 5 click-through (`e2e/responsive_and_flagship.spec.js`).
+- [x] Verified clear Sandbox / Test mode / Demo data badges across all fallback features.
 
 ### R8 — Quality Gate and Push to GitHub
-- Run `ruff`, `eslint`, `prettier`, `pytest`, `vitest`, Playwright E2E (golden path + dark-mode axe-core WCAG AA contrast + auth flows), and `vite build`.
-- Capture light & dark mode screenshots into `docs/screenshots/` and embed in `README.md`.
-- Scan tree and git history to confirm zero secrets and `.env` ignored.
-- Update `README.md` and `docs/FINAL_REPORT.md`.
-- Push branch `release/v1` to `origin`, open/describe PR into `main`, and report commit hash + R1–R8 pass/fail summary.
+- [ ] Run `ruff`, `eslint`, `prettier`, `pytest`, `vitest`, all Playwright E2E specs, and `vite build`.
+- [ ] Embed light & dark mode screenshots from `docs/screenshots/` in `README.md`.
+- [ ] Scan tree and git history to confirm zero secrets and `.env` ignored.
+- [ ] Update `README.md` and `docs/FINAL_REPORT.md`.
+- [ ] Push branch `release/v1` to `origin`, open/describe PR into `main`, and report commit hash + R1–R8 pass/fail summary.
