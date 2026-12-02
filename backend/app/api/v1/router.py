@@ -2,6 +2,8 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     auth,
+    compliance,
+    documents,
     explore,
     financials,
     founders,
@@ -38,5 +40,7 @@ api_router.include_router(pledges.router)
 api_router.include_router(rewards.router)
 api_router.include_router(results.router)
 api_router.include_router(financials.router)
+api_router.include_router(compliance.router)
+api_router.include_router(documents.router)
 api_router.include_router(notifications.router)
 api_router.include_router(settings.router)

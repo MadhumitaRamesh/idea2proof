@@ -20,6 +20,7 @@ import ExplorePage from './pages/ExplorePage';
 import IdeaDetailPage from './pages/IdeaDetailPage';
 import RewardsPage from './pages/RewardsPage';
 import ResultsPage from './pages/ResultsPage';
+import CompliancePage from './pages/CompliancePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -124,6 +125,10 @@ export default function App() {
                     {shell(<ResultsPage />)}
                   </RequireRole>
                 }
+              />
+              <Route
+                path="/founder/ideas/:id/compliance"
+                element={<RequireRole roles={['founder']}>{shell(<CompliancePage />)}</RequireRole>}
               />
               <Route
                 path="/billing"
