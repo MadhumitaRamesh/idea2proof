@@ -7,6 +7,7 @@ from app.api.v1 import (
     explore,
     financials,
     founders,
+    funds,
     health,
     ideas,
     media,
@@ -14,11 +15,13 @@ from app.api.v1 import (
     notifications,
     otp,
     payments,
+    pitch,
     plans,
     pledges,
     responses,
     results,
     rewards,
+    schemes,
     settings,
     users,
 )
@@ -42,5 +45,8 @@ api_router.include_router(results.router)
 api_router.include_router(financials.router)
 api_router.include_router(compliance.router)
 api_router.include_router(documents.router)
+api_router.include_router(funds.router)
+api_router.include_router(schemes.router)
+api_router.include_router(pitch.router)
 api_router.include_router(notifications.router)
 api_router.include_router(settings.router)

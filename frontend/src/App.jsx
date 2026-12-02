@@ -21,6 +21,8 @@ import IdeaDetailPage from './pages/IdeaDetailPage';
 import RewardsPage from './pages/RewardsPage';
 import ResultsPage from './pages/ResultsPage';
 import CompliancePage from './pages/CompliancePage';
+import FundingHubPage from './pages/FundingHubPage';
+import MockAaPage from './pages/MockAaPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -129,6 +131,18 @@ export default function App() {
               <Route
                 path="/founder/ideas/:id/compliance"
                 element={<RequireRole roles={['founder']}>{shell(<CompliancePage />)}</RequireRole>}
+              />
+              <Route
+                path="/founder/ideas/:id/funding"
+                element={<RequireRole roles={['founder']}>{shell(<FundingHubPage />)}</RequireRole>}
+              />
+              <Route
+                path="/mock-aa"
+                element={
+                  <RequireRole roles={['founder']}>
+                    <MockAaPage />
+                  </RequireRole>
+                }
               />
               <Route
                 path="/billing"
