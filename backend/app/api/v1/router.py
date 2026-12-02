@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    admin,
     auth,
     compliance,
     documents,
@@ -53,4 +54,5 @@ api_router.include_router(pitch.router)
 api_router.include_router(partners.router)
 api_router.include_router(introductions.router)
 api_router.include_router(notifications.router)
+api_router.include_router(admin.router)
 api_router.include_router(settings.router)

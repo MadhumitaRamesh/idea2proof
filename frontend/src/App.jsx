@@ -25,6 +25,7 @@ import FundingHubPage from './pages/FundingHubPage';
 import MockAaPage from './pages/MockAaPage';
 import PartnerDashboardPage from './pages/PartnerDashboardPage';
 import FounderIntrosPage from './pages/FounderIntrosPage';
+import AdminConsolePage from './pages/AdminConsolePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -148,6 +149,14 @@ export default function App() {
                 path="/partner"
                 element={
                   <RequireRole roles={['partner']}>{shell(<PartnerDashboardPage />)}</RequireRole>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <RequireRole roles={['super_admin', 'verifier', 'moderator']}>
+                    {shell(<AdminConsolePage />)}
+                  </RequireRole>
                 }
               />
               <Route
