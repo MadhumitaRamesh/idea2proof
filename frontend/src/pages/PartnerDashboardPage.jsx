@@ -31,6 +31,11 @@ export default function PartnerDashboardPage() {
     queryFn: async () => (await apiClient.get('/partners/profile')).data.partner,
   });
 
+  const catsQ = useQuery({
+    queryKey: ['categories'],
+    queryFn: async () => (await apiClient.get('/ideas/categories')).data.items,
+  });
+
   const teasersQ = useQuery({
     queryKey: ['partner-teasers', filters],
     queryFn: async () => {
@@ -105,17 +110,17 @@ export default function PartnerDashboardPage() {
         <>
           <Card className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <select
+              aria-label="Filter teasers by category"
               value={filters.category}
               onChange={(e) => setFilters({ ...filters, category: e.target.value })}
               className="rounded-xl border border-hairline bg-sand px-3 py-2 text-sm"
             >
               <option value="">All categories</option>
-              <option value="food-and-beverage">Food & Beverage</option>
-              <option value="bakery">Bakery</option>
-              <option value="cosmetics">Cosmetics</option>
-              <option value="handmade-and-craft">Handmade & Craft</option>
-              <option value="apparel">Apparel</option>
-              <option value="electronics">Electronics</option>
+              {(catsQ.data || []).map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
             </select>
             <input
               type="number"

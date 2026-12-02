@@ -273,16 +273,17 @@ export default function FundingHubPage() {
               className="rounded-xl border border-hairline bg-sand px-3 py-1.5 text-sm"
             />
             <select
+              aria-label="Filter schemes by state"
               value={schemeState}
               onChange={(e) => setSchemeState(e.target.value)}
               className="rounded-xl border border-hairline bg-sand px-3 py-1.5 text-sm"
             >
               <option value="">All states + Central</option>
-              <option value="Tamil Nadu">Tamil Nadu</option>
-              <option value="Karnataka">Karnataka</option>
-              <option value="Kerala">Kerala</option>
-              <option value="Maharashtra">Maharashtra</option>
-              <option value="Gujarat">Gujarat</option>
+              {(schemesQ.data?.available_states || []).map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
             </select>
           </div>
         </div>
