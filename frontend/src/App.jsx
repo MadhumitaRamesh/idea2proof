@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { apiClient } from './api/client';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AppShell } from './components/AppShell';
 import { RequireAuth, RequireRole, RequireVerified } from './components/RouteGuards';
-import { Button } from './components/ui';
+import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import VerifyOtpPage from './pages/VerifyOtpPage';
@@ -36,40 +36,19 @@ const queryClient = new QueryClient({
   },
 });
 
-function LandingStub() {
-  const { data } = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => (await apiClient.get('/health')).data,
+function ShellWrapper({ dark, onToggleDark, children }) {
+  const { user } = useAuth();
+  const notifQ = useQuery({
+    queryKey: ['notifications-badge'],
+    queryFn: async () => (await apiClient.get('/notifications?page=1&page_size=1')).data,
+    enabled: Boolean(user),
+    staleTime: 30_000,
   });
 
   return (
-    <main className="min-h-screen bg-sand text-ink flex flex-col items-center justify-center px-6 grain-overlay">
-      <div className="max-w-3xl text-center space-y-6">
-        <p className="nav-caps text-soft-ink">Idea2Proof · India</p>
-        <h1 className="font-serif hero-display">
-          Prove it before you <span className="italic text-clay">build</span> it.
-        </h1>
-        <p className="text-soft-ink text-lg max-w-xl mx-auto">
-          Pre-launch demand validation, pricing clarity, compliance guidance, and funding readiness
-          for Indian product founders.
-        </p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link to="/signup">
-            <Button size="lg">Test my idea</Button>
-          </Link>
-          <Link to="/login">
-            <Button size="lg" variant="secondary">
-              Sign in
-            </Button>
-          </Link>
-        </div>
-        {data && (
-          <p className="text-xs text-soft-ink">
-            Platform status: {data.status} · Database: {data.database}
-          </p>
-        )}
-      </div>
-    </main>
+    <AppShell dark={dark} onToggleDark={onToggleDark} unreadCount={notifQ.data?.unread_count || 0}>
+      {children}
+    </AppShell>
   );
 }
 
@@ -85,10 +64,11 @@ export default function App() {
     localStorage.setItem('i2p_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
+  const toggleDark = () => setDark((d) => !d);
   const shell = (node) => (
-    <AppShell dark={dark} onToggleDark={() => setDark((d) => !d)}>
+    <ShellWrapper dark={dark} onToggleDark={toggleDark}>
       {node}
-    </AppShell>
+    </ShellWrapper>
   );
 
   return (
@@ -97,7 +77,7 @@ export default function App() {
         <AuthProvider>
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <Routes>
-              <Route path="/" element={<LandingStub />} />
+              <Route path="/" element={<LandingPage dark={dark} onToggleDark={toggleDark} />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -183,7 +163,7 @@ export default function App() {
                 path="/notifications"
                 element={<RequireVerified>{shell(<NotificationsPage />)}</RequireVerified>}
               />
-              <Route path="*" element={<LandingStub />} />
+              <Route path="*" element={<LandingPage dark={dark} onToggleDark={toggleDark} />} />
             </Routes>
           </BrowserRouter>
         </AuthProvider>
