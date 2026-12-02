@@ -10,10 +10,12 @@ from app.api.v1 import (
     funds,
     health,
     ideas,
+    introductions,
     media,
     moderation,
     notifications,
     otp,
+    partners,
     payments,
     pitch,
     plans,
@@ -48,5 +50,7 @@ api_router.include_router(documents.router)
 api_router.include_router(funds.router)
 api_router.include_router(schemes.router)
 api_router.include_router(pitch.router)
+api_router.include_router(partners.router)
+api_router.include_router(introductions.router)
 api_router.include_router(notifications.router)
 api_router.include_router(settings.router)
