@@ -17,6 +17,7 @@ from app.core.security import (
 )
 from app.db.models import Device, FounderProfile, FraudFlag, Partner, RefreshToken, User
 from app.db.session import get_db
+from app.integrations.sms import normalize_indian_phone
 from app.schemas.auth import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -143,7 +144,14 @@ def signup(
         )
 
     email = payload.email.strip().lower()
-    phone = payload.phone.strip()
+    phone, phone_err = normalize_indian_phone(payload.phone)
+    if phone_err or not phone:
+        raise AppError(
+            code="INVALID_PHONE",
+            message=phone_err or "Invalid phone number.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            fields={"phone": phone_err or "Invalid phone number"},
+        )
 
     if db.query(User).filter(User.email == email).first():
         raise AppError(

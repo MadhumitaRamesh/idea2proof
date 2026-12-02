@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
@@ -13,6 +13,7 @@ class Settings(BaseSettings):
         env_file=str(ROOT_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     env: Literal["development", "test", "production"] = "development"
@@ -43,34 +44,55 @@ class Settings(BaseSettings):
     upload_dir: str = str(ROOT_DIR / "backend" / "uploads")
     max_upload_mb: int = 5
 
-    # Integrations
+    # Email (SMTP — supports SMTP_USER/SMTP_USERNAME, SMTP_STARTTLS/SMTP_USE_TLS, SMTP_FROM/EMAIL_FROM)
     email_mode: Literal["smtp", "console"] = "smtp"
-    smtp_host: str = "localhost"
+    smtp_host: str = ""
     smtp_port: int = 1025
-    smtp_username: str = ""
+    smtp_user: str = Field(
+        default="",
+        validation_alias=AliasChoices("SMTP_USER", "SMTP_USERNAME"),
+    )
     smtp_password: str = ""
-    smtp_use_tls: bool = False
-    email_from: str = "no-reply@idea2proof.local"
+    smtp_starttls: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("SMTP_STARTTLS", "SMTP_USE_TLS"),
+    )
+    smtp_from: str = Field(
+        default="no-reply@idea2proof.local",
+        validation_alias=AliasChoices("SMTP_FROM", "EMAIL_FROM"),
+    )
 
-    sms_mode: Literal["console", "twilio_verify"] = "console"
+    # Phone OTP Integration: console | twilio_verify | msg91
+    sms_mode: Literal["console", "twilio_verify", "msg91"] = "console"
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_verify_service_sid: str = ""
+    msg91_auth_key: str = ""
+    msg91_template_id: str = ""
 
+    # PAN Verification
     pan_mode: Literal["format_only", "sandbox_api"] = "format_only"
     pan_api_url: str = ""
     pan_api_key: str = ""
 
+    # Payments
     payment_mode: Literal["mock", "razorpay_test"] = "mock"
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
 
+    # Funds Check / Account Aggregator
     funds_mode: Literal["self_declared", "aa_mock", "aa_provider"] = "self_declared"
     aa_provider_base_url: str = ""
     aa_provider_client_id: str = ""
     aa_provider_client_secret: str = ""
     aa_provider_api_key: str = ""
+
+    # Bootstrap Admin (first run only, when no admin exists)
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_password: str = ""
+    bootstrap_admin_name: str = "Bootstrap Super Admin"
+    allow_bootstrap_admin_in_prod: bool = False
 
     enable_free_trial: bool = False
     enable_comment_summarizer: bool = False
@@ -83,6 +105,56 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.env == "production"
+
+    @property
+    def is_real_smtp_configured(self) -> bool:
+        host = (self.smtp_host or "").strip().lower()
+        return (
+            self.email_mode == "smtp"
+            and bool(host)
+            and host not in ("localhost", "127.0.0.1", "mailpit")
+        )
+
+    def get_startup_warnings(self) -> list[str]:
+        warnings: list[str] = []
+        if self.email_mode == "smtp" and self.is_real_smtp_configured:
+            if not self.smtp_user or not self.smtp_password:
+                warnings.append(
+                    f"SMTP_HOST='{self.smtp_host}' is set, but SMTP_USER or SMTP_PASSWORD is missing. Real email delivery may fail."
+                )
+        if self.sms_mode == "twilio_verify":
+            missing = [
+                k
+                for k, v in (
+                    ("TWILIO_ACCOUNT_SID", self.twilio_account_sid),
+                    ("TWILIO_AUTH_TOKEN", self.twilio_auth_token),
+                    ("TWILIO_VERIFY_SERVICE_SID", self.twilio_verify_service_sid),
+                )
+                if not v
+            ]
+            if missing:
+                warnings.append(
+                    f"SMS_MODE='twilio_verify' is selected, but missing env vars: {', '.join(missing)}."
+                )
+        elif self.sms_mode == "msg91":
+            missing = [
+                k
+                for k, v in (
+                    ("MSG91_AUTH_KEY", self.msg91_auth_key),
+                    ("MSG91_TEMPLATE_ID", self.msg91_template_id),
+                )
+                if not v
+            ]
+            if missing:
+                warnings.append(
+                    f"SMS_MODE='msg91' is selected, but missing env vars: {', '.join(missing)}."
+                )
+        if self.payment_mode == "razorpay_test":
+            if not self.razorpay_key_id or not self.razorpay_key_secret:
+                warnings.append(
+                    "PAYMENT_MODE='razorpay_test' is selected, but RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is missing."
+                )
+        return warnings
 
 
 @lru_cache

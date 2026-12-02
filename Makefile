@@ -1,4 +1,4 @@
-.PHONY: setup dev test lint seed reset migrate
+.PHONY: setup dev test lint seed reset reset-demo migrate test-email test-sms create-admin
 
 PYTHON ?= $(shell command -v python3.12 || command -v /opt/homebrew/opt/python@3.12/bin/python3.12 || command -v python3)
 VENV := backend/.venv
@@ -33,8 +33,23 @@ dev:
 seed:
 	cd backend && .venv/bin/python -m app.seed
 
+reset-demo:
+	cd backend && .venv/bin/python -m app.seed --reset-demo
+
 reset:
 	cd backend && .venv/bin/alembic downgrade base && .venv/bin/alembic upgrade head && .venv/bin/python -m app.seed
+
+test-email:
+	@test -n "$(TO)" || (echo "Usage: make test-email TO=you@example.com" && exit 1)
+	cd backend && .venv/bin/python -m app.cli test-email --to "$(TO)"
+
+test-sms:
+	@test -n "$(TO)" || (echo "Usage: make test-sms TO=+919876543210" && exit 1)
+	cd backend && .venv/bin/python -m app.cli test-sms --to "$(TO)"
+
+create-admin:
+	@test -n "$(EMAIL)" && test -n "$(NAME)" && test -n "$(ROLE)" || (echo "Usage: make create-admin EMAIL=admin@domain.com NAME='Full Name' ROLE=super_admin|verifier|moderator" && exit 1)
+	cd backend && .venv/bin/python -m app.cli create-admin --email "$(EMAIL)" --name "$(NAME)" --role "$(ROLE)"
 
 lint:
 	cd backend && .venv/bin/ruff check app tests && .venv/bin/ruff format --check app tests

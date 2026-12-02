@@ -110,7 +110,8 @@ class OtpCode(Base):
     __table_args__ = (
         CheckConstraint("channel IN ('email','phone')", name="ck_otp_channel"),
         CheckConstraint(
-            "purpose IN ('verify_email','verify_phone','reset_password')", name="ck_otp_purpose"
+            "purpose IN ('verify_email','verify_phone','reset_password','admin_login')",
+            name="ck_otp_purpose",
         ),
         Index("ix_otp_target_created", "target", "created_at"),
     )

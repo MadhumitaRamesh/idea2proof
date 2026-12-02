@@ -8,13 +8,38 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import generate_otp_code, hash_otp, verify_otp_hash
 from app.db.models import OtpCode, User
-from app.integrations.email import send_email
-from app.integrations.sms import send_sms_otp
+from app.integrations.email import build_otp_email_html, send_email
+from app.integrations.sms import check_twilio_verify_code, normalize_indian_phone, send_sms_otp
 
 OTP_EXPIRY_MINUTES = 5
 OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_COOLDOWN_SECONDS = 30
 OTP_HOURLY_MAX_SENDS = 5
+
+
+def mask_contact(channel: str, target: str) -> str:
+    clean = target.strip()
+    if channel == "email" and "@" in clean:
+        local, domain = clean.split("@", 1)
+        head = local[:2] if len(local) > 2 else local[:1]
+        return f"{head}***@{domain}"
+    if len(clean) >= 6:
+        return f"{clean[:3]}*****{clean[-3:]}"
+    return "******"
+
+
+def _normalize_target(channel: str, target: str) -> str:
+    if channel == "phone":
+        norm, err = normalize_indian_phone(target)
+        if err or not norm:
+            raise AppError(
+                code="INVALID_PHONE",
+                message=err or "Invalid phone number.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+                fields={"phone": err or "Invalid phone number"},
+            )
+        return norm
+    return target.strip().lower()
 
 
 def issue_otp(
@@ -26,7 +51,7 @@ def issue_otp(
     purpose: str,
 ) -> dict:
     now = datetime.now(UTC)
-    clean_target = target.strip().lower()
+    clean_target = _normalize_target(channel, target)
 
     # Check 30s resend cooldown
     latest = (
@@ -52,6 +77,7 @@ def issue_otp(
                 code="OTP_COOLDOWN",
                 message=f"Please wait {wait_s} seconds before requesting another OTP.",
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                fields={"cooldown_seconds": wait_s},
             )
 
     # Check hourly send limit (max 5 sends per hour per email or phone)
@@ -69,17 +95,52 @@ def issue_otp(
     if recent_count >= OTP_HOURLY_MAX_SENDS:
         raise AppError(
             code="OTP_HOURLY_LIMIT",
-            message="Maximum OTP sends reached for this hour. Please try again later.",
+            message="Maximum 5 OTP sends per hour reached. Please try again later.",
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
 
     code = generate_otp_code()
+    purpose_labels = {
+        "verify_email": "Email Verification",
+        "verify_phone": "Phone Verification",
+        "reset_password": "Password Reset",
+        "admin_login": "Admin Sign-In Verification",
+    }
+    purpose_label = purpose_labels.get(purpose, "Verification Code")
+
+    if channel == "email":
+        plain_body = (
+            f"Your 6-digit Idea2Proof OTP for {purpose_label} is {code}.\n"
+            f"It expires in {OTP_EXPIRY_MINUTES} minutes.\n"
+            "If you did not request this, you can safely ignore this email."
+        )
+        html_body = build_otp_email_html(code, purpose_label, OTP_EXPIRY_MINUTES)
+        delivery = send_email(
+            to_email=clean_target,
+            subject=f"Your Idea2Proof verification code: {code}",
+            body=plain_body,
+            html_body=html_body,
+        )
+    else:
+        delivery = send_sms_otp(phone=clean_target, code=code, purpose=purpose)
+
+    if not delivery.get("sent"):
+        raise AppError(
+            code="OTP_DELIVERY_FAILED",
+            message=delivery.get("error") or f"Failed to send {channel} OTP.",
+            status_code=status.HTTP_502_BAD_GATEWAY,
+        )
+
     record = OtpCode(
         user_id=user.id if user else None,
         channel=channel,
         target=clean_target,
         purpose=purpose,
-        code_hash=hash_otp(code, clean_target),
+        code_hash=(
+            "twilio_verify_managed"
+            if delivery.get("provider_checks_code")
+            else hash_otp(code, clean_target)
+        ),
         expires_at=now + timedelta(minutes=OTP_EXPIRY_MINUTES),
         attempts=0,
         max_attempts=OTP_MAX_ATTEMPTS,
@@ -87,30 +148,20 @@ def issue_otp(
     db.add(record)
     db.commit()
 
-    if channel == "email":
-        delivery = send_email(
-            to_email=clean_target,
-            subject=f"Your Idea2Proof verification code: {code}",
-            body=(
-                f"Your 6-digit Idea2Proof OTP is {code}.\n"
-                f"It expires in {OTP_EXPIRY_MINUTES} minutes.\n"
-                "If you did not request this, you can safely ignore this email."
-            ),
-        )
-    else:
-        delivery = send_sms_otp(phone=clean_target, code=code, purpose=purpose)
-
     settings = get_settings()
     resp = {
         "sent": True,
         "channel": channel,
         "purpose": purpose,
+        "masked_target": mask_contact(channel, clean_target),
         "expires_in_seconds": OTP_EXPIRY_MINUTES * 60,
-        "sandbox": delivery.get("sandbox", True),
+        "cooldown_seconds": OTP_RESEND_COOLDOWN_SECONDS,
+        "sandbox": bool(delivery.get("sandbox", False)),
+        "sandbox_label": delivery.get("sandbox_label"),
         "mode": delivery.get("mode", "console"),
     }
-    # In non-production dev/test modes, expose dev_otp so local users & automated tests can verify cleanly
-    if not settings.is_production:
+    # Only expose dev_otp in non-production when running in sandbox/local mode (NEVER for real SMTP/Twilio/MSG91!)
+    if not settings.is_production and resp["sandbox"]:
         resp["dev_otp"] = code
     return resp
 
@@ -124,7 +175,7 @@ def verify_otp(
     code: str,
 ) -> OtpCode:
     now = datetime.now(UTC)
-    clean_target = target.strip().lower()
+    clean_target = _normalize_target(channel, target)
     record = (
         db.query(OtpCode)
         .filter(
@@ -163,7 +214,18 @@ def verify_otp(
         )
 
     record.attempts += 1
-    if not verify_otp_hash(code.strip(), clean_target, record.code_hash):
+
+    if channel == "phone" and record.code_hash == "twilio_verify_managed":
+        ok, err_msg = check_twilio_verify_code(clean_target, code.strip())
+        if not ok:
+            db.commit()
+            remaining = max(0, record.max_attempts - record.attempts)
+            raise AppError(
+                code="OTP_INVALID",
+                message=f"{err_msg or 'Incorrect OTP code.'} ({remaining} attempts remaining.)",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+    elif not verify_otp_hash(code.strip(), clean_target, record.code_hash):
         db.commit()
         remaining = max(0, record.max_attempts - record.attempts)
         raise AppError(
