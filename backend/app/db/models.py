@@ -455,6 +455,7 @@ class IdeaMedia(Base):
 
 
 class TestPlan(TimestampMixin, Base):
+    __test__ = False
     __tablename__ = "test_plans"
     __table_args__ = (
         CheckConstraint("duration_days IN (7, 14, 30)", name="ck_test_plan_duration"),

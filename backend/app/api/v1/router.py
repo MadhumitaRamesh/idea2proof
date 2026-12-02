@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     auth,
+    explore,
     founders,
     health,
     ideas,
@@ -11,6 +12,9 @@ from app.api.v1 import (
     otp,
     payments,
     plans,
+    pledges,
+    responses,
+    rewards,
     settings,
     users,
 )
@@ -26,5 +30,9 @@ api_router.include_router(payments.router)
 api_router.include_router(ideas.router)
 api_router.include_router(media.router)
 api_router.include_router(moderation.router)
+api_router.include_router(explore.router)
+api_router.include_router(responses.router)
+api_router.include_router(pledges.router)
+api_router.include_router(rewards.router)
 api_router.include_router(notifications.router)
 api_router.include_router(settings.router)

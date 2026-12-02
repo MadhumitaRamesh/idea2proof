@@ -28,6 +28,7 @@ from app.services.idea_lifecycle import (
     transition_idea_state,
 )
 from app.services.idea_quality import compute_idea_proof_hash, evaluate_idea_quality
+from app.services.pledge_service import resolve_pledges_on_close
 
 router = APIRouter(prefix="/ideas", tags=["ideas"])
 
@@ -497,9 +498,13 @@ def close_idea_voting(
             code="IDEA_NOT_FOUND", message="Idea not found.", status_code=status.HTTP_404_NOT_FOUND
         )
     close_voting_early(idea)
+    pledge_resolution = resolve_pledges_on_close(db, idea)
     db.commit()
     db.refresh(idea)
-    return {"idea": serialize_idea(db, idea, include_private=True)}
+    return {
+        "idea": serialize_idea(db, idea, include_private=True),
+        "pledge_resolution": pledge_resolution,
+    }
 
 
 @router.post("/{idea_id}/advance")
