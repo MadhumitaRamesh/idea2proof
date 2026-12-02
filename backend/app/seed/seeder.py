@@ -8,6 +8,8 @@ from app.api.v1.plans import ensure_default_plans
 from app.core.security import encrypt_field, hash_password, mask_pan, sha256_hex
 from app.db.models import (
     Category,
+    ComplianceProgress,
+    ComplianceRule,
     Document,
     FinancialPlan,
     FounderProfile,
@@ -28,6 +30,7 @@ from app.db.models import (
     User,
 )
 from app.services.compliance import ensure_default_compliance_rules
+from app.services.file_storage import ensure_upload_dir
 from app.services.financials import ensure_default_cost_benchmarks
 from app.services.funding_readiness import compute_funding_readiness
 from app.services.idea_lifecycle import ensure_default_categories
@@ -41,6 +44,7 @@ from app.services.rewards import (
 from app.services.schemes import ensure_default_schemes
 from app.services.scoring import recompute_and_store_snapshot
 from app.services.settings_service import ensure_default_settings
+from app.services.simulator import run_risk_simulation
 
 INDIAN_CITIES = [
     ("Chennai", "Tamil Nadu"),
@@ -56,12 +60,12 @@ INDIAN_CITIES = [
 ]
 
 POSITIVE_COMMENTS = [
-    "Love the clean ingredients and glass jar packaging, I would definitely order this every month for my family.",
-    "Great aroma and authentic regional recipe without refined sugar, the starter pack price feels very fair.",
-    "Finally an Indian brand focusing on honest everyday quality instead of flashy claims, excited to try it.",
-    "My parents and I prefer wood pressed small batch products like this, packaging looks gift worthy too.",
-    "Strong value for money compared to supermarket options and the refillable bottle is a thoughtful touch.",
-    "Would happily switch from my regular brand if shelf life and local delivery to Chennai stay consistent.",
+    "Love the clean ingredients and glass bottle packaging, I would definitely order this concentrate every month for my morning coffee.",
+    "Great Nilgiri roast aroma and authentic cardamom spice notes without refined sugar, the starter bottle price feels very fair.",
+    "Finally an Indian food and beverage brand focusing on honest everyday quality instead of syrupy instant mixes, excited to try it.",
+    "My family prefers small batch cold brew like this, and the reusable amber glass bottle looks gift worthy too.",
+    "Strong value per cup compared to cafe iced coffees and zero preservatives is a huge plus for daily drinkers.",
+    "Would happily switch from my regular instant coffee if shelf life and local delivery to Chennai stay consistent.",
 ]
 
 MIXED_COMMENTS = [
@@ -77,6 +81,19 @@ NEGATIVE_COMMENTS = [
     "Interesting gadget but poor practical value for Indian kitchens with heavy steam and frequent washing.",
     "Price is way too high for what it does, hard to justify over standard steel masala boxes.",
 ]
+
+
+def _write_demo_pdf(filename: str, label: str) -> str:
+    target = ensure_upload_dir("compliance_docs") / filename
+    if not target.exists():
+        content = (
+            f"%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n"
+            f"2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n"
+            f"3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 144] >>endobj\n"
+            f"% Demo Compliance Document: {label}\n%%EOF\n"
+        ).encode()
+        target.write_bytes(content)
+    return f"compliance_docs/{filename}"
 
 
 def _get_or_create_user(
@@ -130,7 +147,6 @@ def _populate_synthetic_responses(
     variants = idea.variants
     now = datetime.now(UTC)
 
-    # Views/saves/shares scaled to profile
     viewer_mult = 5 if profile == "go" else (8 if profile == "tweak" else 14)
     for k in range(max(len(chosen) * viewer_mult, 20)):
         db.add(IdeaEvent(idea_id=idea.id, device_id=f"demo-view-{idea.id}-{k}", event_type="view"))
@@ -150,14 +166,14 @@ def _populate_synthetic_responses(
     inserted = 0
     for idx, voter in enumerate(chosen):
         if profile == "go":
-            intent = rng.choices(["yes", "maybe", "no"], weights=[0.74, 0.20, 0.06])[0]
-            rating = rng.choices([5, 4, 3], weights=[0.6, 0.32, 0.08])[0]
-            do_pledge = rng.random() < 0.30
+            intent = rng.choices(["yes", "maybe", "no"], weights=[0.76, 0.19, 0.05])[0]
+            rating = rng.choices([5, 4, 3], weights=[0.62, 0.30, 0.08])[0]
+            do_pledge = rng.random() < 0.32
             comment = rng.choice(POSITIVE_COMMENTS) if idx % 2 == 0 else None
             tc = int(base_p * rng.uniform(0.45, 0.60))
             bg = int(base_p * rng.uniform(0.75, 0.92))
-            ge = int(base_p * rng.uniform(1.08, 1.30))
-            te = int(base_p * rng.uniform(1.35, 1.65))
+            ge = int(base_p * rng.uniform(1.08, 1.32))
+            te = int(base_p * rng.uniform(1.36, 1.68))
             var = variants[0] if (len(variants) > 1 and rng.random() < 0.68) else variants[-1]
         elif profile == "tweak":
             intent = rng.choices(["yes", "maybe", "no"], weights=[0.38, 0.42, 0.20])[0]
@@ -245,9 +261,26 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
     ensure_default_schemes(db)
 
     if reset_demo:
-        # Remove demo ideas & demo users cleanly (cascades responses/pledges/snapshots/docs)
+        # Delete ONLY demo ideas and demo users cleanly, preserving any real user data
+        demo_uids = [u[0] for u in db.query(User.id).filter(User.is_demo.is_(True)).all()]
         db.query(Idea).filter(Idea.is_demo.is_(True)).delete(synchronize_session=False)
-        db.query(User).filter(User.is_demo.is_(True)).delete(synchronize_session=False)
+        if demo_uids:
+            db.query(FounderProfile).filter(FounderProfile.verified_by_id.in_(demo_uids)).update(
+                {"verified_by_id": None}, synchronize_session=False
+            )
+            db.query(PanRecord).filter(PanRecord.reviewed_by_id.in_(demo_uids)).update(
+                {"reviewed_by_id": None}, synchronize_session=False
+            )
+            db.query(Partner).filter(Partner.approved_by_id.in_(demo_uids)).update(
+                {"approved_by_id": None}, synchronize_session=False
+            )
+            db.query(Idea).filter(Idea.moderated_by_id.in_(demo_uids)).update(
+                {"moderated_by_id": None}, synchronize_session=False
+            )
+            db.query(Payment).filter(Payment.refunded_by_id.in_(demo_uids)).update(
+                {"refunded_by_id": None}, synchronize_session=False
+            )
+            db.query(User).filter(User.id.in_(demo_uids)).delete(synchronize_session=False)
         db.commit()
 
     # 1. Admins (1 Super Admin, 1 Verifier, 1 Moderator)
@@ -341,7 +374,7 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
             "Chennai",
             "Tamil Nadu",
             "ABCPK1234F",
-            "Kaveri Botanicals",
+            "Nilgiri Craft Roasters",
         ),
         (
             "founder2@idea2proof.dev",
@@ -475,7 +508,6 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
         voters.append(u)
     db.commit()
 
-    # Give voter001 some starter reward points + badge for demo login
     v1 = db.query(User).filter(User.email == "voter001@idea2proof.dev").first()
     if v1:
         award_points(
@@ -489,9 +521,40 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
         check_and_award_badges(db, v1.id)
         db.commit()
 
-    # 5. 6 Realistic Ideas across stages
+    # 5. Flagship Food & Beverage Idea (Gate 5 Funds) + 6 Ideas across all other stages
     cats = {c.slug: c for c in db.query(Category).all()}
     ideas_spec = [
+        {
+            "slug": "demo-nilgiri-spiced-cold-brew-flagship",
+            "founder": founders[0],
+            "category": "food-and-beverage",
+            "title": "Nilgiri Single-Estate Spiced Cold Brew Concentrate",
+            "problem": "Busy Indian coffee lovers want cafe-quality iced filter coffee at home in 15 seconds without sugary bottled drinks or costly espresso machines.",
+            "solution": "18-hour cold-steeped Nilgiri Arabica & chicory decoction lightly infused with Idukki green cardamom and palm jaggery in recyclable 500ml amber glass bottles (makes 12 cups).",
+            "price": 349,
+            "cities": ["Chennai", "Bengaluru", "Coimbatore", "Hyderabad"],
+            "variants": [
+                (
+                    "Classic Nilgiri Roast (500ml)",
+                    "Bold single-estate Arabica & 20% roasted chicory, unsweetened",
+                    349,
+                ),
+                (
+                    "Cardamom Jaggery Spice (500ml)",
+                    "Lightly sweetened with Tirunelveli palm jaggery and green cardamom",
+                    379,
+                ),
+                (
+                    "Discovery Duo Pack (2×250ml)",
+                    "Both Classic and Cardamom bottles for first-time tasters",
+                    399,
+                ),
+            ],
+            "final_state": "funds_check",
+            "votes": 148,
+            "profile": "go",
+            "flagship_gate5": True,
+        },
         {
             "slug": "demo-terracotta-planters-draft",
             "founder": founders[3],
@@ -558,7 +621,7 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
         },
         {
             "slug": "demo-pollachi-hair-elixir-closed-go",
-            "founder": founders[0],
+            "founder": founders[1],
             "category": "cosmetics",
             "title": "Pollachi Wood-Pressed Curry Leaf & Hibiscus Hair Elixir",
             "problem": "Most mass-market herbal hair oils are diluted with mineral oil and synthetic fragrance, leaving hair greasy without scalp nourishment.",
@@ -630,9 +693,11 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
             submitted_at=now - timedelta(days=15) if start_state != "draft" else None,
             proof_sha256=sha256_hex(spec["slug"]) if start_state != "draft" else None,
             voting_starts_at=now - timedelta(days=14) if start_state == "live" else None,
-            voting_ends_at=now + timedelta(days=10)
-            if spec["final_state"] == "live"
-            else (now - timedelta(days=1)),
+            voting_ends_at=(
+                now + timedelta(days=10)
+                if spec["final_state"] == "live"
+                else (now - timedelta(days=1))
+            ),
             is_demo=True,
         )
         db.add(idea)
@@ -651,8 +716,8 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
         db.add(
             TestPlan(
                 idea_id=idea.id,
-                vote_goal=50,
-                pledge_goal=15,
+                vote_goal=100 if spec.get("flagship_gate5") else 50,
+                pledge_goal=25 if spec.get("flagship_gate5") else 15,
                 duration_days=14,
                 reward_offer_title="20% off first launch batch",
                 reward_offer_description="Top 10 community supporters receive an early-bird discount code.",
@@ -678,7 +743,124 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
             idea.closed_at = now - timedelta(days=1)
             idea.state = spec["final_state"]
 
-            if spec.get("partner_ready"):
+            if spec.get("flagship_gate5"):
+                # Complete Financial Plan + 5,000-run Risk Simulation
+                pledge_count = (
+                    db.query(Pledge)
+                    .filter(
+                        Pledge.idea_id == idea.id,
+                        Pledge.status.in_(("pledged", "charge_pending", "charged_test")),
+                    )
+                    .count()
+                )
+                sim = run_risk_simulation(
+                    first_batch_units=350,
+                    selling_price=349.0,
+                    variable_cost=165.0,
+                    fixed_cost=110000.0,
+                    reach=4500,
+                    pledges_k=pledge_count,
+                    voters_n=spec["votes"],
+                    loss_threshold=15000.0,
+                )
+                fin = FinancialPlan(
+                    idea_id=idea.id,
+                    unit_ingredients_inr=Decimal("78"),
+                    unit_packaging_inr=Decimal("32"),
+                    unit_labour_inr=Decimal("20"),
+                    unit_transport_inr=Decimal("35"),
+                    setup_equipment_inr=Decimal("55000"),
+                    setup_licences_inr=Decimal("15000"),
+                    setup_design_inr=Decimal("15000"),
+                    setup_marketing_inr=Decimal("25000"),
+                    selling_price_inr=Decimal("349"),
+                    first_batch_units=350,
+                    safety_buffer_pct=Decimal("20"),
+                    monthly_sales_estimate=220,
+                    unit_cost_inr=Decimal("165"),
+                    unit_margin_inr=Decimal("184"),
+                    break_even_units=598,
+                    first_batch_cost_inr=Decimal("57750"),
+                    total_needed_inr=Decimal("201300"),
+                    payback_months=Decimal("4.97"),
+                    reach_estimate=4500,
+                    risk_results_json=sim,
+                )
+                db.add(fin)
+
+                # Partial compliance checklist (tick Udyam & FSSAI) + 3 docs in distinct states!
+                rules = (
+                    db.query(ComplianceRule)
+                    .filter(
+                        (ComplianceRule.category_id.is_(None))
+                        | (ComplianceRule.category_id == idea.category_id)
+                    )
+                    .all()
+                )
+                udyam_rule = next((r for r in rules if "Udyam" in r.licence_name), None)
+                fssai_rule = next((r for r in rules if "FSSAI" in r.licence_name), None)
+                lm_rule = next((r for r in rules if "Legal Metrology" in r.licence_name), None)
+
+                for rule in (udyam_rule, fssai_rule):
+                    if rule:
+                        db.add(
+                            ComplianceProgress(
+                                idea_id=idea.id,
+                                rule_id=rule.id,
+                                is_checked=True,
+                                notes="Submitted via official portal",
+                            )
+                        )
+
+                db.add_all(
+                    [
+                        Document(
+                            idea_id=idea.id,
+                            founder_id=spec["founder"].id,
+                            rule_id=udyam_rule.id if udyam_rule else None,
+                            doc_type="Udyam MSME Registration",
+                            stored_filename=_write_demo_pdf(
+                                f"demo_flagship_udyam_{idea.id}.pdf", "Udyam Certificate"
+                            ),
+                            original_name="udyam_nilgiri_roasters.pdf",
+                            mime_type="application/pdf",
+                            size_bytes=2048,
+                            status="approved",
+                            reviewer_note="Udyam registration number verified cleanly.",
+                        ),
+                        Document(
+                            idea_id=idea.id,
+                            founder_id=spec["founder"].id,
+                            rule_id=fssai_rule.id if fssai_rule else None,
+                            doc_type="FSSAI Basic Registration / State Food Licence",
+                            stored_filename=_write_demo_pdf(
+                                f"demo_flagship_fssai_{idea.id}.pdf", "FSSAI Application"
+                            ),
+                            original_name="fssai_foscos_receipt.pdf",
+                            mime_type="application/pdf",
+                            size_bytes=2450,
+                            status="pending",
+                            reviewer_note=None,
+                        ),
+                        Document(
+                            idea_id=idea.id,
+                            founder_id=spec["founder"].id,
+                            rule_id=lm_rule.id if lm_rule else None,
+                            doc_type="Legal Metrology (Packaged Commodities Rules)",
+                            stored_filename=_write_demo_pdf(
+                                f"demo_flagship_lm_{idea.id}.pdf", "Label Mockup"
+                            ),
+                            original_name="bottle_label_draft_v1.pdf",
+                            mime_type="application/pdf",
+                            size_bytes=1890,
+                            status="reupload_requested",
+                            reviewer_note="Packaging label mockup is blurry — please upload a crisp PDF showing MRP, net quantity (500ml), and FSSAI licence number.",
+                        ),
+                    ]
+                )
+                # Leave FundCheck empty so the founder is right at Gate 5 (Funds) ready to run it!
+
+            elif spec.get("partner_ready"):
                 fin = FinancialPlan(
                     idea_id=idea.id,
                     unit_ingredients_inr=Decimal("95"),
@@ -707,7 +889,9 @@ def seed_database(db: Session, *, reset_demo: bool = False, voter_count: int = 3
                         idea_id=idea.id,
                         founder_id=spec["founder"].id,
                         doc_type="Udyam MSME Registration",
-                        stored_filename=f"compliance_docs/demo_udyam_{idea.id}.pdf",
+                        stored_filename=_write_demo_pdf(
+                            f"demo_udyam_{idea.id}.pdf", "Udyam Partner Ready"
+                        ),
                         original_name="udyam_certificate_demo.pdf",
                         mime_type="application/pdf",
                         size_bytes=2048,
