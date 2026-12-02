@@ -1,15 +1,18 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.deps import get_client_ip, get_current_user
+from app.core.deps import ADMIN_ROLES, get_client_ip, get_current_user
 from app.core.errors import AppError
 from app.core.rate_limit import limiter
 from app.core.security import (
     check_password_strength,
     create_access_token,
+    create_admin_challenge_token,
+    decode_admin_challenge_token,
     generate_refresh_token,
     hash_password,
     sha256_hex,
@@ -444,3 +447,144 @@ def change_password(
     )
     db.commit()
     return {"changed": True}
+
+
+class AdminVerifyOtpRequest(BaseModel):
+    challenge_token: str = Field(min_length=10)
+    otp_code: str = Field(min_length=6, max_length=6)
+
+
+class AdminResendOtpRequest(BaseModel):
+    challenge_token: str = Field(min_length=10)
+
+
+@router.post("/admin/login")
+@limiter.limit("10/minute")
+def admin_login_step1(
+    payload: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not verify_password(payload.password, user.password_hash):
+        raise AppError(
+            code="INVALID_CREDENTIALS",
+            message="Incorrect admin email or password.",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+    if user.role not in ADMIN_ROLES:
+        raise AppError(
+            code="ADMIN_ONLY",
+            message="This sign-in portal is restricted to administrators. Use the standard sign-in page instead.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+    if not user.is_active or user.is_frozen:
+        raise AppError(
+            code="ACCOUNT_UNAVAILABLE",
+            message="This administrator account is inactive or frozen.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+    otp_info = issue_otp(db, user=user, channel="email", target=user.email, purpose="admin_login")
+    challenge = create_admin_challenge_token(user.id, user.email)
+    record_audit(
+        db,
+        user.id,
+        "admin_login_otp_sent",
+        "user",
+        user.id,
+        {"role": user.role},
+        ip_address=get_client_ip(request),
+    )
+    db.commit()
+    return {
+        "otp_required": True,
+        "challenge_token": challenge,
+        "role": user.role,
+        "otp": otp_info,
+    }
+
+
+@router.post("/admin/resend-otp")
+@limiter.limit("5/minute")
+def admin_resend_otp(
+    payload: AdminResendOtpRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    import jwt
+
+    try:
+        claims = decode_admin_challenge_token(payload.challenge_token)
+        user_id = int(claims["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError) as exc:
+        raise AppError(
+            code="CHALLENGE_EXPIRED",
+            message="Admin verification session expired. Please enter your email and password again.",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        ) from exc
+
+    user = db.get(User, user_id)
+    if not user or user.role not in ADMIN_ROLES:
+        raise AppError(
+            code="ADMIN_ONLY",
+            message="Administrator account not found.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+    otp_info = issue_otp(db, user=user, channel="email", target=user.email, purpose="admin_login")
+    return {"otp": otp_info}
+
+
+@router.post("/admin/verify-otp")
+@limiter.limit("15/minute")
+def admin_login_step2_verify(
+    payload: AdminVerifyOtpRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    import jwt
+
+    try:
+        claims = decode_admin_challenge_token(payload.challenge_token)
+        user_id = int(claims["sub"])
+        email = str(claims["email"])
+    except (jwt.PyJWTError, KeyError, ValueError) as exc:
+        raise AppError(
+            code="CHALLENGE_EXPIRED",
+            message="Admin verification session expired. Please sign in again.",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        ) from exc
+
+    user = db.get(User, user_id)
+    if not user or user.role not in ADMIN_ROLES or not user.is_active or user.is_frozen:
+        raise AppError(
+            code="ADMIN_ONLY",
+            message="Administrator account unavailable.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+    verify_otp(
+        db,
+        channel="email",
+        target=email,
+        purpose="admin_login",
+        code=payload.otp_code,
+    )
+    # Admins skip PAN and plan checks; ensure email/phone verified flags don't block admin routes
+    if not user.email_verified or not user.phone_verified:
+        user.email_verified = True
+        user.phone_verified = True
+
+    record_audit(
+        db,
+        user.id,
+        "admin_login_verified",
+        "user",
+        user.id,
+        {"role": user.role},
+        ip_address=get_client_ip(request),
+    )
+    db.commit()
+    return _issue_session_tokens(db, user, request, response)

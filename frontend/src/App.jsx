@@ -26,6 +26,7 @@ import MockAaPage from './pages/MockAaPage';
 import PartnerDashboardPage from './pages/PartnerDashboardPage';
 import FounderIntrosPage from './pages/FounderIntrosPage';
 import AdminConsolePage from './pages/AdminConsolePage';
+import AdminLoginPage from './pages/AdminLoginPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -79,6 +80,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<LandingPage dark={dark} onToggleDark={toggleDark} />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route
@@ -132,7 +134,7 @@ export default function App() {
                 }
               />
               <Route
-                path="/admin"
+                path="/admin/*"
                 element={
                   <RequireRole roles={['super_admin', 'verifier', 'moderator']}>
                     {shell(<AdminConsolePage />)}

@@ -112,6 +112,12 @@ export default function LoginPage() {
             Create an account
           </Link>
         </p>
+        <p className="text-center text-xs text-soft-ink">
+          Administrator?{' '}
+          <Link to="/admin/login" className="text-clay hover:underline">
+            Sign in at /admin/login
+          </Link>
+        </p>
       </div>
     </div>
   );

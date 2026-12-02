@@ -170,5 +170,25 @@ def decode_access_token(token: str) -> dict[str, Any]:
     return jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
 
 
+def create_admin_challenge_token(user_id: int, email: str) -> str:
+    settings = get_settings()
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "type": "admin_otp_challenge",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=6)).timestamp()),
+    }
+    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+
+
+def decode_admin_challenge_token(token: str) -> dict[str, Any]:
+    payload = decode_access_token(token)
+    if payload.get("type") != "admin_otp_challenge":
+        raise jwt.InvalidTokenError("Not an admin challenge token")
+    return payload
+
+
 def generate_refresh_token() -> str:
     return secrets.token_urlsafe(48)
