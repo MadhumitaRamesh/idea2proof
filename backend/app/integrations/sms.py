@@ -188,6 +188,7 @@ def send_sms_otp(phone: str, code: str, purpose: str) -> dict[str, Any]:
     # Console mode (development only — NEVER log OTP in production or non-console modes)
     if not settings.is_production and settings.sms_mode == "console":
         logger.info("[DEV PHONE OTP] purpose=%s phone=%s code=%s", purpose, normalized, code)
+        print(f"[DEV PHONE OTP] purpose={purpose} phone={normalized} code={code}", flush=True)
     return {
         "mode": "console",
         "sent": True,

@@ -60,6 +60,7 @@ def send_email(
     if settings.email_mode == "console" and not is_real:
         if not settings.is_production:
             logger.info("[EMAIL LOCAL] to=%s subject=%s", to_email, subject)
+            print(f"[EMAIL LOCAL] to={to_email} subject={subject}\n{body}", flush=True)
         return {
             "mode": "console",
             "sent": True,
